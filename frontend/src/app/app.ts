@@ -1,11 +1,29 @@
-import { Component, signal } from '@angular/core';
+import { HttpClient } from '@angular/common/http';
+import { Component, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+
+type Source = {
+  id: string;
+  title: string;
+  organization?: string;
+  url?: string | null;
+  version?: string | null;
+  reviewed_at?: string | null;
+};
+
+type AskResponse = {
+  answer: string;
+  sources: Source[];
+  grounded: boolean;
+};
 
 type Message = {
   id: number;
   role: 'assistant' | 'user';
   content: string;
   time: string;
+  sources?: Source[];
+  grounded?: boolean;
 };
 
 @Component({
@@ -15,8 +33,9 @@ type Message = {
   styleUrl: './app.scss',
 })
 export class App {
+  private readonly http = inject(HttpClient);
   protected readonly draft = signal('');
-  protected readonly isPrototype = true;
+  protected readonly isSending = signal(false);
   protected readonly messages = signal<Message[]>([
     {
       id: 1,
@@ -28,26 +47,53 @@ export class App {
   ]);
 
   protected sendMessage(): void {
-    const content = this.draft().trim();
-    if (!content) return;
+    const question = this.draft().trim();
+    if (!question || this.isSending()) return;
 
     const userMessage: Message = {
       id: Date.now(),
       role: 'user',
-      content,
+      content: question,
       time: this.currentTime(),
     };
 
-    const prototypeReply: Message = {
-      id: Date.now() + 1,
-      role: 'assistant',
-      content:
-        'Merci pour votre message. L’interface est en cours de développement et n’est pas encore connectée au service de réponse médicale. Aucune réponse de santé ne sera générée tant que cette connexion et les contrôles de sécurité ne seront pas validés.',
-      time: this.currentTime(),
-    };
-
-    this.messages.update((items) => [...items, userMessage, prototypeReply]);
+    this.messages.update((items) => [...items, userMessage]);
     this.draft.set('');
+    this.isSending.set(true);
+
+    this.http.post<AskResponse>('/api/ask/', { question }).subscribe({
+      next: (response) => {
+        const safeAnswer = response.grounded
+          ? response.answer
+          : response.answer ||
+            'Les sources approuvées disponibles ne permettent pas de répondre de manière fiable. Adressez-vous à un professionnel de santé.';
+        this.messages.update((items) => [
+          ...items,
+          {
+            id: Date.now(),
+            role: 'assistant',
+            content: safeAnswer,
+            time: this.currentTime(),
+            sources: response.sources ?? [],
+            grounded: response.grounded,
+          },
+        ]);
+      },
+      error: () => {
+        this.messages.update((items) => [
+          ...items,
+          {
+            id: Date.now(),
+            role: 'assistant',
+            content:
+              'Le service de réponse est momentanément indisponible. Vérifiez que le backend Django fonctionne, puis réessayez. En cas de préoccupation de santé urgente, n’attendez pas la disponibilité de cet outil pour demander une prise en charge.',
+            time: this.currentTime(),
+            grounded: false,
+          },
+        ]);
+      },
+      complete: () => this.isSending.set(false),
+    });
   }
 
   protected useSuggestion(value: string): void {
