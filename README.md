@@ -14,6 +14,7 @@ Le frontend Angular n'est pas encore initialisé. La matrice des versions et les
 
 - Socle Django REST Framework et PostgreSQL/pgvector.
 - Gestion des sources avec workflow initial de revue et permission de validation médicale.
+- Import contrôlé de PDF en brouillon, extraction textuelle, conservation du fichier original et empreinte SHA-256.
 - Journal applicatif des transitions de statut.
 - API publique limitée aux métadonnées des sources approuvées.
 - API expérimentale `POST /api/ask/` avec limitation de fréquence et refus si les sources sont insuffisantes.
@@ -30,8 +31,9 @@ Prérequis : Docker avec Compose et Ollama installé sur macOS.
 2. Installer les modèles configurés dans Ollama.
 3. Lancer : `docker-compose up --build`.
 4. Vérifier : `http://localhost:8008/api/health/`.
-5. Gérer les documents dans Django Admin. Seuls les documents approuvés et contenant du texte peuvent être indexés.
-6. Indexer : `docker-compose exec backend python manage.py index_approved_sources`.
+5. Placer les PDF à importer dans `./imports/`, puis utiliser `import_source_pdf` (voir `docs/SOURCE_GOVERNANCE.md`). Les documents arrivent en brouillon.
+6. Gérer les documents dans Django Admin. Seuls les documents approuvés et contenant du texte peuvent être indexés.
+7. Indexer : `docker-compose exec backend python manage.py index_approved_sources`.
 
 Ollama reste installé sur l'hôte macOS ; depuis le conteneur, l'URL de développement est `http://host.docker.internal:11434`. Les ports PostgreSQL et Django sont liés à `127.0.0.1` en local.
 
