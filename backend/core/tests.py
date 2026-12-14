@@ -8,7 +8,7 @@ from django.test import RequestFactory, TestCase
 from rest_framework.test import APIClient
 
 from core.admin import SourceDocumentAdmin
-from core.models import SourceDocument, SourceReviewEvent
+from core.models import SourceChunk, SourceDocument, SourceReviewEvent
 from core.rag.ollama import OllamaError
 
 
@@ -148,6 +148,27 @@ class SourceReviewGovernanceTests(TestCase):
             self.source,
         )
         self.assertIn("content_text", readonly)
+
+
+    def test_archiving_source_removes_existing_chunks(self):
+        self.source.status = SourceDocument.Status.APPROVED
+        self.source.save(update_fields=["status"])
+        SourceChunk.objects.create(
+            source=self.source,
+            chunk_index=0,
+            content="Passage qui ne doit plus être récupérable.",
+        )
+        request = self.make_request(self.user)
+        self.model_admin.archive_sources(
+            request,
+            SourceDocument.objects.filter(pk=self.source.pk),
+        )
+        self.source.refresh_from_db()
+        self.assertEqual(self.source.status, SourceDocument.Status.ARCHIVED)
+        self.assertFalse(self.source.chunks.exists())
+        self.assertTrue(
+            self.source.review_events.filter(action=SourceReviewEvent.Action.ARCHIVED).exists()
+        )
 
     def test_source_deletion_is_disabled(self):
         request = self.make_request(self.user)
