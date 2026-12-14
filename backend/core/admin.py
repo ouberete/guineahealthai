@@ -2,7 +2,7 @@ from django.contrib import admin, messages
 from django.db import transaction
 from django.utils import timezone
 
-from .models import SourceDocument, SourceReviewEvent
+from .models import SourceChunk, SourceDocument, SourceReviewEvent
 
 
 @admin.register(SourceDocument)
@@ -17,7 +17,7 @@ class SourceDocumentAdmin(admin.ModelAdmin):
         fields = list(super().get_readonly_fields(request, obj))
         # Une source approuvée est immuable dans l'admin. Publier une nouvelle
         # version exige de créer un nouveau document et de le faire revoir.
-        if obj and obj.status == SourceDocument.Status.APPROVED:
+        if obj and obj.status in [SourceDocument.Status.APPROVED, SourceDocument.Status.ARCHIVED]:
             fields.append("content_text")
         return tuple(fields)
 
@@ -112,6 +112,7 @@ class SourceDocumentAdmin(admin.ModelAdmin):
                     source, request.user, SourceReviewEvent.Action.ARCHIVED,
                     SourceDocument.Status.ARCHIVED,
                 )
+                SourceChunk.objects.filter(source=source).delete()
                 count += 1
         self.message_user(request, f"{count} source(s) archivée(s).", messages.SUCCESS)
 
