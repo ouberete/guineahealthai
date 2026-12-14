@@ -76,14 +76,24 @@ class SourceDocumentAdmin(admin.ModelAdmin):
             self.message_user(request, "Permission de validation médicale requise.", messages.ERROR)
             return
         count = 0
+        skipped = 0
         with transaction.atomic():
             for source in queryset.select_for_update().filter(status=SourceDocument.Status.IN_REVIEW):
+                if not source.organization.strip() or not source.content_text.strip():
+                    skipped += 1
+                    continue
                 self._transition(
                     source, request.user, SourceReviewEvent.Action.APPROVED,
                     SourceDocument.Status.APPROVED, reviewed=True,
                 )
                 count += 1
         self.message_user(request, f"{count} source(s) approuvée(s).", messages.SUCCESS)
+        if skipped:
+            self.message_user(
+                request,
+                f"{skipped} source(s) ignorée(s) : organisme émetteur et contenu sont obligatoires.",
+                messages.WARNING,
+            )
 
     @admin.action(
         description="Rejeter les sources sélectionnées",
