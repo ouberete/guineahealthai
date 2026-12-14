@@ -1,0 +1,62 @@
+# Gouvernance des sources médicales
+
+## Objectif et règle de sécurité
+
+Les documents sont des références documentaires, pas des vérités automatiquement fiables. Aucun document ne doit alimenter les réponses de Guinea Health AI avant une revue humaine et une approbation explicite. Le modèle génératif ne valide jamais une source.
+
+Le prototype ne doit pas être ouvert au public sur la seule base de ce workflow technique. La validation clinique, juridique/réglementaire et sécurité reste obligatoire avant tout pilote.
+
+## Cycle de vie
+
+1. **Brouillon** : document créé et contenu préparé. Il n'est pas visible dans l'API publique et n'est pas indexé.
+2. **En revue** : un membre de l'équipe soumet le document. La revue doit vérifier l'organisme émetteur, l'URL ou la référence, la version, la date, la langue, le contexte d'application et l'actualité des recommandations.
+3. **Approuvé** : un compte disposant de la permission Django `core.can_approve_medical_sources` approuve le document. Le validateur et la date sont enregistrés. Seuls les documents approuvés sont exposés dans les métadonnées publiques et indexés.
+4. **Rejeté** : le document n'est pas utilisé. Il peut être corrigé puis soumis de nouveau.
+5. **Archivé** : le document est retiré du corpus actif. L'archivage est préférable à la suppression afin de préserver l'historique.
+
+Le contenu d'un document approuvé est en lecture seule dans l'administration. Pour changer substantiellement un document approuvé, créer une nouvelle version comme nouveau document, puis la soumettre au cycle de revue. Archiver l'ancienne version après décision du validateur.
+
+## Rôles Django
+
+- **Équipe éditoriale** : compte staff avec les permissions de consultation/modification nécessaires pour préparer les brouillons et les soumettre en revue. Elle ne reçoit pas la permission d'approbation.
+- **Validateur médical** : compte staff auquel la permission `Peut approuver ou rejeter les sources médicales` est attribuée, idéalement via un groupe Django dédié nommé « Validateurs médicaux ».
+- **Administration technique** : gère l'application et les comptes. Ne pas utiliser un compte superutilisateur pour les opérations quotidiennes de revue. Django accorde par défaut toutes les permissions aux superutilisateurs ; ce compte doit donc être protégé et réservé à l'administration exceptionnelle.
+
+Après migration, créer le groupe dans Django Admin > Authentification et autorisations > Groupes, puis lui attribuer la permission personnalisée de l'application Core. Ajouter uniquement les professionnels autorisés à ce groupe. Le statut du compte ou le titre de « staff » ne suffit pas à donner la permission de validation.
+
+## Traçabilité
+
+Chaque transition effectuée par les actions de l'administration crée un événement non modifiable dans `SourceReviewEvent`, avec :
+- source concernée ;
+- acteur (conservé comme référence si le compte existe encore) ;
+- action et statut avant/après ;
+- notes de revue disponibles au moment de la transition ;
+- date/heure.
+
+La suppression des sources et des événements est désactivée dans l'administration. Les événements constituent une piste d'audit applicative, mais ne remplacent pas un journal d'audit de sécurité centralisé et protégé contre les administrateurs système.
+
+## Import et indexation
+
+Le contenu doit provenir d'une source légitime et traçable. Conserver la référence originale, l'organisme, le titre, la langue, la version et la date de publication. Vérifier les droits de reproduction et les conditions d'utilisation avant d'importer un document complet.
+
+Procédure prototype :
+1. Créer un document en brouillon dans Django Admin.
+2. Renseigner les métadonnées et le texte extrait, en vérifiant l'exactitude de l'extraction.
+3. Soumettre en revue.
+4. Faire contrôler le document par un validateur médical habilité.
+5. Approuver uniquement si les métadonnées, la qualité et l'actualité du document sont satisfaisantes.
+6. Lancer `python manage.py index_approved_sources` après approbation.
+7. Contrôler les chunks et tester des questions dont les réponses sont explicitement présentes dans les passages.
+
+La commande d'indexation ne doit traiter que les documents approuvés avec un contenu non vide. Après archivage ou retrait d'une source, ses passages ne doivent plus être récupérables ; prévoir une réindexation/suppression des chunks lors de l'archivage dans une prochaine évolution avant tout pilote.
+
+## Limites connues avant pilote
+
+- L'ingestion est encore manuelle via Django Admin ; aucun import PDF automatisé n'est activé.
+- L'archivage ne supprime pas encore automatiquement les embeddings déjà créés : cette protection doit être ajoutée et testée avant un pilote.
+- Le journal d'événements est applicatif et ne constitue pas un audit inviolable.
+- Les rôles doivent être configurés et testés dans chaque environnement.
+- La revue doit être effectuée par des professionnels de santé compétents pour le contexte guinéen.
+- Une procédure de gestion des versions, de révision périodique, de retrait urgent et de correction doit être définie.
+
+Ne pas importer de données de patients réels dans le corpus de développement.
