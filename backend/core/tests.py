@@ -1,9 +1,14 @@
 from unittest.mock import patch
 
-from django.test import TestCase
+from django.contrib import admin
+from django.contrib.auth import get_user_model
+from django.contrib.auth.models import Permission
+from django.contrib.messages.storage.fallback import FallbackStorage
+from django.test import RequestFactory, TestCase
 from rest_framework.test import APIClient
 
-from core.models import SourceDocument
+from core.admin import SourceDocumentAdmin
+from core.models import SourceDocument, SourceReviewEvent
 from core.rag.ollama import OllamaError
 
 
@@ -74,3 +79,76 @@ class AskQuestionApiTests(TestCase):
         self.assertEqual(response.status_code, 503)
         self.assertFalse(response.data["grounded"])
         self.assertNotIn("private upstream detail", str(response.data))
+
+
+class SourceReviewGovernanceTests(TestCase):
+    def setUp(self):
+        self.factory = RequestFactory()
+        self.user_model = get_user_model()
+        self.user = self.user_model.objects.create_user(
+            username="editor",
+            password="test-password",
+            is_staff=True,
+        )
+        self.source = SourceDocument.objects.create(
+            title="Guide de prévention",
+            content_text="Contenu documentaire de test.",
+            review_notes="Vérifier la version et la date.",
+        )
+        self.model_admin = SourceDocumentAdmin(SourceDocument, admin.site)
+
+    def make_request(self, user):
+        request = self.factory.post("/admin/core/sourcedocument/")
+        request.user = user
+        request.session = {}
+        request._messages = FallbackStorage(request)
+        return request
+
+    def test_approval_action_is_hidden_without_medical_permission(self):
+        actions = self.model_admin.get_actions(self.make_request(self.user))
+        self.assertNotIn("approve_sources", actions)
+        self.assertNotIn("reject_sources", actions)
+
+    def test_submission_and_approval_are_audited(self):
+        request = self.make_request(self.user)
+        self.model_admin.submit_for_review(request, SourceDocument.objects.filter(pk=self.source.pk))
+        self.source.refresh_from_db()
+        self.assertEqual(self.source.status, SourceDocument.Status.IN_REVIEW)
+
+        permission = Permission.objects.get(
+            content_type__app_label="core",
+            codename="can_approve_medical_sources",
+        )
+        self.user.user_permissions.add(permission)
+        request = self.make_request(self.user)
+        actions = self.model_admin.get_actions(request)
+        self.assertIn("approve_sources", actions)
+
+        self.model_admin.approve_sources(request, SourceDocument.objects.filter(pk=self.source.pk))
+        self.source.refresh_from_db()
+        self.assertEqual(self.source.status, SourceDocument.Status.APPROVED)
+        self.assertEqual(self.source.reviewer, self.user)
+        self.assertIsNotNone(self.source.reviewed_at)
+
+        events = list(self.source.review_events.order_by("created_at"))
+        self.assertEqual(
+            [event.action for event in events],
+            [SourceReviewEvent.Action.SUBMITTED, SourceReviewEvent.Action.APPROVED],
+        )
+        self.assertEqual(events[0].from_status, SourceDocument.Status.DRAFT)
+        self.assertEqual(events[0].to_status, SourceDocument.Status.IN_REVIEW)
+        self.assertEqual(events[1].to_status, SourceDocument.Status.APPROVED)
+        self.assertEqual(events[1].notes, "Vérifier la version et la date.")
+
+    def test_approved_source_content_is_read_only_in_admin(self):
+        self.source.status = SourceDocument.Status.APPROVED
+        self.source.save(update_fields=["status"])
+        readonly = self.model_admin.get_readonly_fields(
+            self.make_request(self.user),
+            self.source,
+        )
+        self.assertIn("content_text", readonly)
+
+    def test_source_deletion_is_disabled(self):
+        request = self.make_request(self.user)
+        self.assertFalse(self.model_admin.has_delete_permission(request, self.source))
