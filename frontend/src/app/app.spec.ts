@@ -1,3 +1,8 @@
+import { provideHttpClient } from '@angular/common/http';
+import {
+  HttpTestingController,
+  provideHttpClientTesting,
+} from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { App } from './app';
 
@@ -5,7 +10,12 @@ describe('App', () => {
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [App],
+      providers: [provideHttpClient(), provideHttpClientTesting()],
     }).compileComponents();
+  });
+
+  afterEach(() => {
+    TestBed.inject(HttpTestingController).verify();
   });
 
   it('should create the app', () => {
@@ -21,18 +31,52 @@ describe('App', () => {
     expect(compiled.textContent).toContain('Prototype non médical');
   });
 
-  it('should append a user message and a safe prototype notice', async () => {
+  it('should send the question to the API and display its answer and sources', () => {
     const fixture = TestBed.createComponent(App);
     const app = fixture.componentInstance as unknown as {
       draft: { set: (value: string) => void };
       sendMessage: () => void;
-      messages: () => Array<{ role: string; content: string }>;
+      messages: () => Array<{
+        role: string;
+        content: string;
+        sources?: Array<{ id: string; title: string; organization?: string }>;
+        grounded?: boolean;
+      }>;
     };
+    const http = TestBed.inject(HttpTestingController);
 
     app.draft.set('Comment prévenir le paludisme ?');
     app.sendMessage();
 
     expect(app.messages().some((message) => message.role === 'user')).toBeTruthy();
-    expect(app.messages()[app.messages().length - 1]?.content).toContain('pas encore connectée');
+
+    const request = http.expectOne('/api/ask/');
+    expect(request.request.method).toBe('POST');
+    expect(request.request.body).toEqual({
+      question: 'Comment prévenir le paludisme ?',
+    });
+
+    request.flush({
+      answer: 'Réponse fondée sur une source approuvée.',
+      grounded: true,
+      sources: [
+        {
+          id: 'source-1',
+          title: 'Guide de démonstration',
+          organization: 'Organisation de démonstration',
+          url: null,
+          version: '2026',
+          reviewed_at: null,
+        },
+      ],
+    });
+
+    const assistantMessages = app.messages().filter((message) => message.role === 'assistant');
+    const answer = assistantMessages[assistantMessages.length - 1];
+
+    expect(answer?.content).toContain('Réponse fondée sur une source approuvée.');
+    expect(answer?.grounded).toBe(true);
+    expect(answer?.sources?.length).toBe(1);
+    expect(answer?.sources?.[0]?.title).toBe('Guide de démonstration');
   });
 });
