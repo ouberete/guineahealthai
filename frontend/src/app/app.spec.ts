@@ -32,7 +32,7 @@ describe('App', () => {
     app.draft.set('Comment prévenir le paludisme ?');
     app.sendMessage();
 
-    expect(app.messages().some((message) => message.role === 'user')).toBeTrue();
-    expect(app.messages().at(-1)?.content).toContain('pas encore connectée');
+    expect(app.messages().some((message) => message.role === 'user')).toBeTruthy();
+    expect(app.messages()[app.messages().length - 1]?.content).toContain('pas encore connectée');
   });
 });
