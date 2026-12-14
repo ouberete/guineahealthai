@@ -49,7 +49,7 @@ docker-compose exec backend python manage.py import_source_pdf \
   --url "https://exemple.org/guide" \
   --topic "Prévention" \
   --language fr \
-  --version "2026"
+  --document-version "2026"
 ```
 
 Le dossier local `./imports/` est monté dans le conteneur sous `/imports` en lecture seule. Ne pas ajouter les PDF médicaux au dépôt Git.
