@@ -91,6 +91,7 @@ export class App {
             grounded: false,
           },
         ]);
+        this.isSending.set(false);
       },
       complete: () => this.isSending.set(false),
     });
