@@ -39,7 +39,7 @@ La suppression des sources et des événements est désactivée dans l'administr
 
 La commande `import_source_pdf` accepte un chemin local accessible depuis le conteneur backend. Elle vérifie la signature PDF, la taille (25 Mio maximum), le nombre de pages (500 maximum), le chiffrement et la possibilité d'extraire au moins 200 caractères. Elle calcule un SHA-256, conserve le PDF original sous `MEDIA_ROOT/medical_sources/`, enregistre le texte avec des marqueurs de page et crée une source au statut **brouillon**. Un même fichier (SHA-256 identique) ne peut pas être importé deux fois.
 
-Exemple depuis le dossier du projet, après avoir placé le fichier dans `./imports/guide.pdf` sur l'hôte (ce dossier est monté en lecture seule dans le conteneur) :
+Exemple depuis le dossier du projet, après avoir placé le fichier dans `./imports/guide.pdf` sur l'hôte (ce dossier est monté en lecture seule dans le conteneur) sur l'hôte (ce dossier est monté en lecture seule dans le conteneur) :
 
 ```bash
 docker-compose exec backend python manage.py import_source_pdf \
