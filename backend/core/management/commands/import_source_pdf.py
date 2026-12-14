@@ -26,7 +26,7 @@ class Command(BaseCommand):
         parser.add_argument("--url", default="")
         parser.add_argument("--topic", default="")
         parser.add_argument("--language", default="fr")
-        parser.add_argument("--version", default="")
+        parser.add_argument("--document-version", dest="version", default="")
         parser.add_argument("--published-at", default="", help="Date ISO YYYY-MM-DD.")
         parser.add_argument(
             "--document-type",
