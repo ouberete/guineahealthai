@@ -1,11 +1,17 @@
 import os
+
 import httpx
 
-OLLAMA_BASE_URL = os.getenv("OLLAMA_BASE_URL", "http://host.docker.internal:11434").rstrip("/")
+OLLAMA_BASE_URL = os.getenv(
+    "OLLAMA_BASE_URL", "http://host.docker.internal:11434"
+).rstrip("/")
 OLLAMA_EMBED_MODEL = os.getenv("OLLAMA_EMBED_MODEL", "bge-m3:latest")
+EMBEDDING_DIMENSIONS = 1024
+
 
 class OllamaError(RuntimeError):
     pass
+
 
 def embed_texts(texts: list[str]) -> list[list[float]]:
     if not texts:
@@ -21,8 +27,15 @@ def embed_texts(texts: list[str]) -> list[list[float]]:
         embeddings = payload.get("embeddings")
         if not isinstance(embeddings, list) or len(embeddings) != len(texts):
             raise OllamaError("Unexpected embedding response from Ollama")
-        if not embeddings or not isinstance(embeddings[0], list):
-            raise OllamaError("Ollama returned an invalid embedding vector")
+        if any(
+            not isinstance(vector, list) or len(vector) != EMBEDDING_DIMENSIONS
+            for vector in embeddings
+        ):
+            raise OllamaError(
+                f"Embedding dimension mismatch: expected {EMBEDDING_DIMENSIONS}"
+            )
         return embeddings
     except (httpx.HTTPError, ValueError) as exc:
-        raise OllamaError(f"Unable to request embeddings from Ollama: {exc}") from exc
+        raise OllamaError(
+            f"Unable to request embeddings from Ollama: {exc}"
+        ) from exc
