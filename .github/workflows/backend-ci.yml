@@ -15,7 +15,7 @@ jobs:
     runs-on: ubuntu-latest
     services:
       postgres:
-        image: pgvector/pgvector:1.0.0-pg19
+        image: pgvector/pgvector:pg18
         env:
           POSTGRES_DB: guineahealthai
           POSTGRES_USER: healthai
