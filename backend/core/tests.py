@@ -1,3 +1,5 @@
+from pathlib import Path
+from tempfile import TemporaryDirectory
 from unittest.mock import patch
 
 from django.contrib import admin
@@ -9,6 +11,8 @@ from rest_framework.test import APIClient
 
 from core.admin import SourceDocumentAdmin
 from core.models import SourceChunk, SourceDocument, SourceReviewEvent
+from django.core.management import call_command
+from django.core.management.base import CommandError
 from core.rag.ollama import OllamaError
 
 
@@ -194,3 +198,59 @@ class SourceReviewGovernanceTests(TestCase):
     def test_source_deletion_is_disabled(self):
         request = self.make_request(self.user)
         self.assertFalse(self.model_admin.has_delete_permission(request, self.source))
+
+
+class PdfImportCommandTests(TestCase):
+    class FakePage:
+        def extract_text(self):
+            return "Recommandations générales de prévention. " * 12
+
+    class FakeReader:
+        is_encrypted = False
+        pages = [FakePage(), FakePage()]
+
+    def setUp(self):
+        self.temp_dir = TemporaryDirectory()
+        self.addCleanup(self.temp_dir.cleanup)
+        self.pdf_path = Path(self.temp_dir.name) / "guide.pdf"
+        self.pdf_path.write_bytes(b"%PDF-1.7\nsynthetic test fixture")
+
+    @patch("core.management.commands.import_source_pdf.PdfReader", FakeReader)
+    def test_import_creates_draft_and_preserves_original_pdf(self):
+        call_command(
+            "import_source_pdf",
+            file=str(self.pdf_path),
+            title="Guide de test",
+            organization="Organisation de test",
+            url="https://example.org/guide",
+        )
+        source = SourceDocument.objects.get(title="Guide de test")
+        self.assertEqual(source.status, SourceDocument.Status.DRAFT)
+        self.assertEqual(source.page_count, 2)
+        self.assertEqual(len(source.file_sha256), 64)
+        self.assertTrue(source.source_file.name.endswith("guide.pdf"))
+        self.assertGreater(len(source.content_text), 200)
+        self.assertFalse(source.chunks.exists())
+
+    @patch("core.management.commands.import_source_pdf.PdfReader", FakeReader)
+    def test_duplicate_pdf_is_rejected(self):
+        kwargs = {
+            "file": str(self.pdf_path),
+            "title": "Guide de test",
+            "organization": "Organisation de test",
+        }
+        call_command("import_source_pdf", **kwargs)
+        with self.assertRaises(CommandError):
+            call_command("import_source_pdf", **kwargs)
+        self.assertEqual(SourceDocument.objects.count(), 1)
+
+    def test_non_pdf_file_is_rejected(self):
+        self.pdf_path.write_bytes(b"not a pdf")
+        with self.assertRaises(CommandError):
+            call_command(
+                "import_source_pdf",
+                file=str(self.pdf_path),
+                title="Document invalide",
+                organization="Organisation de test",
+            )
+        self.assertEqual(SourceDocument.objects.count(), 0)
