@@ -92,6 +92,7 @@ class SourceReviewGovernanceTests(TestCase):
         )
         self.source = SourceDocument.objects.create(
             title="Guide de prévention",
+            organization="Organisation de santé de test",
             content_text="Contenu documentaire de test.",
             review_notes="Vérifier la version et la date.",
         )
@@ -139,6 +140,26 @@ class SourceReviewGovernanceTests(TestCase):
         self.assertEqual(events[0].to_status, SourceDocument.Status.IN_REVIEW)
         self.assertEqual(events[1].to_status, SourceDocument.Status.APPROVED)
         self.assertEqual(events[1].notes, "Vérifier la version et la date.")
+
+
+    def test_source_without_organization_or_content_cannot_be_approved(self):
+        permission = Permission.objects.get(
+            content_type__app_label="core",
+            codename="can_approve_medical_sources",
+        )
+        self.user.user_permissions.add(permission)
+        self.source.organization = ""
+        self.source.content_text = ""
+        self.source.status = SourceDocument.Status.IN_REVIEW
+        self.source.save(update_fields=["organization", "content_text", "status"])
+        request = self.make_request(self.user)
+        self.model_admin.approve_sources(
+            request,
+            SourceDocument.objects.filter(pk=self.source.pk),
+        )
+        self.source.refresh_from_db()
+        self.assertEqual(self.source.status, SourceDocument.Status.IN_REVIEW)
+        self.assertFalse(self.source.review_events.filter(action=SourceReviewEvent.Action.APPROVED).exists())
 
     def test_approved_source_content_is_read_only_in_admin(self):
         self.source.status = SourceDocument.Status.APPROVED
