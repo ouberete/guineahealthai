@@ -1,48 +1,44 @@
 # Versions du stack
 
-Dernière vérification : **14 décembre 2026**.
+Dernière mise à jour : 14 décembre 2026. Les versions Python sont épinglées dans `backend/requirements.txt`.
 
-Le dépôt utilise des versions exactes pour les dépendances Python directes afin de rendre les installations reproductibles. Les versions transitives doivent être figées dans un fichier de lock après résolution et tests CI.
-
-## Stack actuellement configuré
+## Backend
 
 | Composant | Version configurée | Rôle |
 |---|---:|---|
-| Python | 3.14 | Runtime backend |
-| Django | 6.1.4 | Framework backend |
-| Django REST Framework | 3.18.3 | API REST |
+| Python | 3.14 | Runtime |
+| Django | 6.1.4 | Framework |
+| Django REST Framework | 3.18.3 | API |
 | django-cors-headers | 4.9.0 | CORS |
 | Psycopg | 3.3.10 | Driver PostgreSQL |
-| pgvector (client Python) | 0.5.1 | Types et opérations vectorielles Django |
-| PostgreSQL | 19 | Base de données |
-| pgvector (extension serveur) | 1.0.0 | Recherche vectorielle SQL |
-| httpx | 0.29.0 | Appels HTTP vers Ollama |
-| pypdf | 7.3.1 | Extraction de texte PDF |
-| Ollama | 0.40.22 | Runtime local de modèles, à mettre à jour sur la machine hôte |
+| pgvector Python | 0.5.1 | Intégration vectorielle |
+| python-decouple | 3.8 | Configuration et variables d'environnement |
+| HTTPX | 0.29.0 | API Ollama |
+| pypdf | 7.3.1 | Extraction PDF |
+
+## Infrastructure locale
+
+| Composant | Image / version locale | Décision |
+|---|---|---|
+| PostgreSQL + pgvector | `pgvector/pgvector:pg18` | Réutiliser l'image déjà téléchargée |
+| pgAdmin | `dpage/pgadmin4:latest` présent localement | Outil d'administration facultatif, hors démarrage par défaut |
+| Redis | `redis:7-alpine` présent localement | Ne pas démarrer avant d'avoir un besoin de cache ou de tâches asynchrones |
+| Ollama | Installé sur macOS | Garder hors Docker sur le Mac de développement |
+
+Le tag `pg18` identifie la famille PostgreSQL 18 ; il ne garantit pas à lui seul une version précise de l'extension pgvector. Vérifier celle-ci dans le conteneur avec `SELECT extversion FROM pg_extension WHERE extname = 'vector';`.
+
+## Modèles Ollama déjà présents
+
+- `bge-m3:latest` : embeddings RAG.
+- `medgemma2:e4b` : modèle candidat de génération, expérimental.
+- `qwen3.5:4b` : tâches générales/reformulation, sans rôle d'autorité médicale.
+
+Les autres modèles installés ne sont pas nécessaires au premier pipeline. Avec 16 Go de mémoire unifiée, éviter de charger plusieurs grands modèles simultanément.
 
 ## Frontend prévu
 
-Le frontend Angular n'est pas encore présent dans le dépôt. La cible de démarrage est Angular 22.x, avec une version Node.js compatible indiquée par la matrice officielle Angular au moment de l'initialisation. TypeScript doit respecter la plage de compatibilité de la version Angular retenue. Les versions exactes seront inscrites dans `package.json` et le lockfile au moment de créer l'application.
+Angular sera initialisé séparément. La version Angular, Node.js et TypeScript sera figée ensemble selon la matrice de compatibilité officielle au moment de l'installation.
 
-## Modèles locaux prévus
+## Politique
 
-Les modèles sont gérés par Ollama et ne sont pas des dépendances Python :
-
-- Embeddings : `bge-m3:latest` (dimension vectorielle à confirmer par un test du modèle installé avant migration définitive).
-- Génération candidate : `medgemma2:e4b`.
-- Le modèle de génération reste un composant expérimental. Il ne constitue ni une source médicale ni un dispositif médical validé.
-
-## Choix d'architecture
-
-Le pipeline RAG est construit directement avec l'API Ollama, Django, httpx et pgvector. LangChain et LlamaIndex ne sont pas ajoutés par défaut : ils ne sont pas nécessaires pour le premier pipeline contrôlé et augmenteraient le nombre de dépendances. Ils pourront être évalués si une fonctionnalité précise le justifie.
-
-## Politique de mise à jour
-
-1. Vérifier la version stable et sa compatibilité Python/Django/PostgreSQL.
-2. Lire les notes de version et avis de sécurité.
-3. Mettre à jour les versions exactes.
-4. Exécuter les tests, migrations et contrôles CI.
-5. Mettre à jour ce document et le lockfile.
-6. Ne jamais utiliser automatiquement `latest` pour les images de production.
-
-Les versions les plus récentes ne sont pas automatiquement les plus sûres pour un déploiement médical. Toute mise à jour doit être testée avant intégration.
+Ne pas utiliser automatiquement les tags `latest` en production. Avant toute montée de version : vérifier compatibilité, notes de version, sécurité, migrations et tests CI. Le stack n'est considéré validé qu'après exécution effective des tests.
