@@ -39,11 +39,11 @@ La suppression des sources et des événements est désactivée dans l'administr
 
 La commande `import_source_pdf` accepte un chemin local accessible depuis le conteneur backend. Elle vérifie la signature PDF, la taille (25 Mio maximum), le nombre de pages (500 maximum), le chiffrement et la possibilité d'extraire au moins 200 caractères. Elle calcule un SHA-256, conserve le PDF original sous `MEDIA_ROOT/medical_sources/`, enregistre le texte avec des marqueurs de page et crée une source au statut **brouillon**. Un même fichier (SHA-256 identique) ne peut pas être importé deux fois.
 
-Exemple depuis le dossier du projet, après avoir placé le fichier dans `./imports/guide.pdf` :
+Exemple depuis le dossier du projet, après avoir placé le fichier dans `./imports/guide.pdf` sur l'hôte (ce dossier est monté en lecture seule dans le conteneur) :
 
 ```bash
 docker-compose exec backend python manage.py import_source_pdf \
-  --file /app/imports/guide.pdf \
+  --file /imports/guide.pdf \
   --title "Guide de prévention" \
   --organization "Organisation éditrice" \
   --url "https://exemple.org/guide" \
@@ -52,7 +52,7 @@ docker-compose exec backend python manage.py import_source_pdf \
   --version "2026"
 ```
 
-Pour rendre le fichier accessible dans le conteneur, monter temporairement un dossier d'import en lecture seule ou copier le PDF dans le conteneur. Ne pas ajouter les PDF médicaux au dépôt Git.
+Le dossier local `./imports/` est monté dans le conteneur sous `/imports` en lecture seule. Ne pas ajouter les PDF médicaux au dépôt Git.
 
 **Limites :** l'OCR n'est pas activé ; les PDF scannés ou protégés sont refusés. L'extraction doit être relue visuellement page par page avant soumission. Le fichier original et le dossier `media/` doivent être sauvegardés et protégés en production ; aucun endpoint public d'upload n'est exposé.
 
@@ -73,7 +73,7 @@ La commande d'indexation ne doit traiter que les documents approuvés avec un co
 
 ## Limites connues avant pilote
 
-- L'ingestion est encore manuelle via Django Admin ; aucun import PDF automatisé n'est activé.
+- L'import PDF est disponible par commande de gestion ; l'OCR, l'extraction par lots et la validation automatique des métadonnées ne sont pas activés.
 - L'action d'archivage de l'administration supprime les passages vectorisés associés à la source ; ce comportement doit rester couvert par les tests.
 - Le journal d'événements est applicatif et ne constitue pas un audit inviolable.
 - Les rôles doivent être configurés et testés dans chaque environnement.
