@@ -70,10 +70,39 @@
               <div class="message-meta">
                 <strong>{{ message.role === 'assistant' ? 'Guinea Health AI' : 'Vous' }}</strong>
                 <time>{{ message.time }}</time>
+                @if (message.role === 'assistant' && message.grounded === true) {
+                  <span class="grounded-tag">Sources approuvées</span>
+                }
+                @if (message.role === 'assistant' && message.grounded === false) {
+                  <span class="ungrounded-tag">Réponse non étayée</span>
+                }
               </div>
               <p>{{ message.content }}</p>
+              @if (message.sources?.length) {
+                <div class="source-list">
+                  <span class="source-heading">Sources consultées</span>
+                  @for (source of message.sources; track source.id) {
+                    <div class="source-item">
+                      @if (source.url) {
+                        <a [href]="source.url" target="_blank" rel="noopener noreferrer">{{ source.title }}</a>
+                      } @else {
+                        <span>{{ source.title }}</span>
+                      }
+                      @if (source.organization) {
+                        <small>{{ source.organization }}</small>
+                      }
+                    </div>
+                  }
+                </div>
+              }
             </div>
           </article>
+        }
+        @if (isSending()) {
+          <div class="typing-indicator" role="status">
+            <span class="avatar" aria-hidden="true">+</span>
+            <span>Recherche dans les sources approuvées…</span>
+          </div>
         }
       </div>
 
@@ -106,15 +135,16 @@
           (ngModelChange)="draft.set($event)"
           (keydown.enter)="$event.preventDefault(); sendMessage()"
           placeholder="Posez votre question sur la santé…"
+          [disabled]="isSending()"
         ></textarea>
-        <button class="send-button" type="submit" [disabled]="!draft().trim()" aria-label="Envoyer le message">
+        <button class="send-button" type="submit" [disabled]="!draft().trim() || isSending()" aria-label="Envoyer le message">
           <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
             <path d="M12 19V5M6 11l6-6 6 6" />
           </svg>
         </button>
       </form>
       <div class="composer-caption">
-        <span>Guinea Health AI peut faire des erreurs. Vérifiez toujours les informations importantes.</span>
+        <span>Les réponses dépendent des sources approuvées disponibles.</span>
         <span class="prototype-label">Prototype non médical</span>
       </div>
       <div class="disclaimer">
