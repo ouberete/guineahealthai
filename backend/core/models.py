@@ -1,6 +1,9 @@
 import uuid
+
 from django.conf import settings
 from django.db import models
+from pgvector.django import VectorField
+
 
 class SourceDocument(models.Model):
     class Status(models.TextChoices):
@@ -38,11 +41,13 @@ class SourceDocument(models.Model):
     class Meta:
         ordering = ["-updated_at"]
         indexes = [models.Index(fields=["status", "topic"])]
+        permissions = [
+            ("can_approve_medical_sources", "Peut approuver ou rejeter les sources médicales"),
+        ]
 
     def __str__(self):
         return self.title
 
-from pgvector.django import VectorField
 
 class SourceChunk(models.Model):
     source = models.ForeignKey(SourceDocument, on_delete=models.CASCADE, related_name="chunks")
@@ -59,3 +64,31 @@ class SourceChunk(models.Model):
 
     def __str__(self):
         return f"{self.source.title} — chunk {self.chunk_index}"
+
+
+class SourceReviewEvent(models.Model):
+    class Action(models.TextChoices):
+        SUBMITTED = "submitted", "Soumis en revue"
+        APPROVED = "approved", "Approuvé"
+        REJECTED = "rejected", "Rejeté"
+        ARCHIVED = "archived", "Archivé"
+
+    source = models.ForeignKey(SourceDocument, on_delete=models.PROTECT, related_name="review_events")
+    actor = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="health_source_review_events",
+    )
+    action = models.CharField(max_length=20, choices=Action.choices)
+    from_status = models.CharField(max_length=20, choices=SourceDocument.Status.choices)
+    to_status = models.CharField(max_length=20, choices=SourceDocument.Status.choices)
+    notes = models.TextField(blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+
+    def __str__(self):
+        return f"{self.source.title} — {self.get_action_display()}"
