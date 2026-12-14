@@ -53,7 +53,7 @@ La commande d'indexation ne doit traiter que les documents approuvés avec un co
 ## Limites connues avant pilote
 
 - L'ingestion est encore manuelle via Django Admin ; aucun import PDF automatisé n'est activé.
-- L'archivage ne supprime pas encore automatiquement les embeddings déjà créés : cette protection doit être ajoutée et testée avant un pilote.
+- L'action d'archivage de l'administration supprime les passages vectorisés associés à la source ; ce comportement doit rester couvert par les tests.
 - Le journal d'événements est applicatif et ne constitue pas un audit inviolable.
 - Les rôles doivent être configurés et testés dans chaque environnement.
 - La revue doit être effectuée par des professionnels de santé compétents pour le contexte guinéen.
