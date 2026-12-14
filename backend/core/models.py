@@ -41,3 +41,21 @@ class SourceDocument(models.Model):
 
     def __str__(self):
         return self.title
+
+from pgvector.django import VectorField
+
+class SourceChunk(models.Model):
+    source = models.ForeignKey(SourceDocument, on_delete=models.CASCADE, related_name="chunks")
+    chunk_index = models.PositiveIntegerField()
+    content = models.TextField()
+    embedding = VectorField(dimensions=1024, null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["source_id", "chunk_index"]
+        constraints = [
+            models.UniqueConstraint(fields=["source", "chunk_index"], name="unique_source_chunk_index")
+        ]
+
+    def __str__(self):
+        return f"{self.source.title} — chunk {self.chunk_index}"
