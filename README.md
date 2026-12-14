@@ -6,15 +6,17 @@ Assistant numérique d'information, de prévention et d'orientation en santé po
 
 ## Stack
 
-Versions vérifiées le 14 décembre 2026 : Python 3.14, Django 6.1.4, Django REST Framework 3.18.3, PostgreSQL 19, pgvector 1.0.0, Psycopg 3.3.10, Ollama 0.40.22. Les dépendances Python directes sont épinglées dans `backend/requirements.txt`.
+Environnement local vérifié le 14 décembre 2026 : Python 3.14, Django 6.1.4, Django REST Framework 3.18.3, PostgreSQL 18.6, extension pgvector 0.8.7, Psycopg 3.3.10, intégration Python pgvector 0.5.1 et Ollama 0.40.22. L'image Docker utilise le tag `pgvector/pgvector:pg18` ; les versions réellement embarquées doivent être revérifiées après mise à jour de l'image. Les dépendances Python directes sont épinglées dans `backend/requirements.txt`.
 
 Le frontend Angular n'est pas encore initialisé. La matrice des versions et les décisions techniques sont décrites dans [Stack versions](docs/STACK_VERSIONS.md).
 
 ## Fonctionnalités en place
 
 - Socle Django REST Framework et PostgreSQL/pgvector.
-- Gestion des sources avec statut de validation.
+- Gestion des sources avec workflow initial de revue et permission de validation médicale.
+- Journal applicatif des transitions de statut.
 - API publique limitée aux métadonnées des sources approuvées.
+- API expérimentale `POST /api/ask/` avec limitation de fréquence et refus si les sources sont insuffisantes.
 - Découpage des documents en passages.
 - Embeddings via Ollama et BGE-M3.
 - Indexation vectorielle et recherche par similarité.
@@ -24,13 +26,18 @@ Le frontend Angular n'est pas encore initialisé. La matrice des versions et les
 
 Prérequis : Docker avec Compose et Ollama installé sur macOS.
 
-1. Copier `.env.example` vers `.env`.
+1. Copier `.env.example` vers `.env` et définir des secrets locaux uniques.
 2. Installer les modèles configurés dans Ollama.
-3. Lancer : `docker compose up --build`.
-4. Vérifier : `http://localhost:8000/api/health/`.
-5. Après création de sources approuvées et ajout de leur texte, indexer : `docker compose exec backend python manage.py index_approved_sources`.
+3. Lancer : `docker-compose up --build`.
+4. Vérifier : `http://localhost:8008/api/health/`.
+5. Gérer les documents dans Django Admin. Seuls les documents approuvés et contenant du texte peuvent être indexés.
+6. Indexer : `docker-compose exec backend python manage.py index_approved_sources`.
 
-Ollama reste installé sur l'hôte macOS ; depuis le conteneur, l'URL de développement est `http://host.docker.internal:11434`.
+Ollama reste installé sur l'hôte macOS ; depuis le conteneur, l'URL de développement est `http://host.docker.internal:11434`. Les ports PostgreSQL et Django sont liés à `127.0.0.1` en local.
+
+## Gouvernance des sources
+
+Voir [Gouvernance des sources médicales](docs/SOURCE_GOVERNANCE.md) pour le cycle de revue, la configuration du groupe « Validateurs médicaux » et les limites connues. L'approbation technique ne remplace jamais une validation clinique qualifiée.
 
 ## Documentation
 
@@ -42,4 +49,4 @@ Ollama reste installé sur l'hôte macOS ; depuis le conteneur, l'URL de dévelo
 
 ## État
 
-Prototype en construction. Le frontend, l'authentification/les rôles médicaux, l'audit complet, l'ingestion documentaire sécurisée, les tests de bout en bout et l'évaluation clinique restent à réaliser. Les migrations et tests ne sont pas déclarés validés tant qu'ils n'ont pas été exécutés dans la CI.
+Prototype en construction. L'import PDF automatisé, le versionnement documentaire complet, le frontend, l'audit de sécurité centralisé, les tests de bout en bout et l'évaluation clinique restent à réaliser. La CI doit être exécutée sur les derniers changements avant de considérer cette évolution comme validée. Aucun pilote public sans validation clinique, juridique/réglementaire et sécurité.
