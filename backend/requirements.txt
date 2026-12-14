@@ -1,6 +1,8 @@
-Django>=5.1,<5.3
-djangorestframework>=3.15,<3.17
-django-cors-headers>=4.6,<5
-psycopg[binary]>=3.2,<4
-pgvector>=0.3,<1
-python-dotenv>=1.0,<2
+# Versions vérifiées le 14 décembre 2026 — versions exactes pour des builds reproductibles.
+Django==6.1.4
+djangorestframework==3.18.3
+django-cors-headers==4.9.0
+psycopg[binary]==3.3.10
+pgvector==0.5.1
+httpx==0.29.0
+pypdf==7.3.1
