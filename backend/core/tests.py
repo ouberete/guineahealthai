@@ -13,6 +13,7 @@ from core.admin import SourceDocumentAdmin
 from core.models import SourceChunk, SourceDocument, SourceReviewEvent
 from django.core.management import call_command
 from django.core.management.base import CommandError
+from django.test import override_settings
 from core.rag.ollama import OllamaError
 
 
@@ -207,13 +208,20 @@ class PdfImportCommandTests(TestCase):
 
     class FakeReader:
         is_encrypted = False
-        pages = [FakePage(), FakePage()]
+
+        def __init__(self, path):
+            self.pages = [PdfImportCommandTests.FakePage(), PdfImportCommandTests.FakePage()]
 
     def setUp(self):
         self.temp_dir = TemporaryDirectory()
         self.addCleanup(self.temp_dir.cleanup)
         self.pdf_path = Path(self.temp_dir.name) / "guide.pdf"
         self.pdf_path.write_bytes(b"%PDF-1.7\nsynthetic test fixture")
+        self.media_dir = TemporaryDirectory()
+        self.addCleanup(self.media_dir.cleanup)
+        self.media_override = override_settings(MEDIA_ROOT=self.media_dir.name)
+        self.media_override.enable()
+        self.addCleanup(self.media_override.disable)
 
     @patch("core.management.commands.import_source_pdf.PdfReader", FakeReader)
     def test_import_creates_draft_and_preserves_original_pdf(self):
