@@ -209,7 +209,7 @@ class PdfImportCommandTests(TestCase):
     class FakeReader:
         is_encrypted = False
 
-        def __init__(self, path):
+        def __init__(self, path, strict=False):
             self.pages = [PdfImportCommandTests.FakePage(), PdfImportCommandTests.FakePage()]
 
     def setUp(self):
