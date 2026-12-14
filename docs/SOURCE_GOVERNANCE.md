@@ -9,7 +9,7 @@ Le prototype ne doit pas être ouvert au public sur la seule base de ce workflow
 ## Cycle de vie
 
 1. **Brouillon** : document créé et contenu préparé. Il n'est pas visible dans l'API publique et n'est pas indexé.
-2. **En revue** : un membre de l'équipe soumet le document. La revue doit vérifier l'organisme émetteur, l'URL ou la référence, la version, la date, la langue, le contexte d'application et l'actualité des recommandations.
+2. **En revue** : un membre de l'équipe soumet le document. La revue doit vérifier l'organisme émetteur, l'URL ou la référence, la version, la date, la langue, le contexte d'application et l'actualité des recommandations. L'action d'approbation refuse les documents sans organisme émetteur ou sans contenu.
 3. **Approuvé** : un compte disposant de la permission Django `core.can_approve_medical_sources` approuve le document. Le validateur et la date sont enregistrés. Seuls les documents approuvés sont exposés dans les métadonnées publiques et indexés.
 4. **Rejeté** : le document n'est pas utilisé. Il peut être corrigé puis soumis de nouveau.
 5. **Archivé** : le document est retiré du corpus actif. L'archivage est préférable à la suppression afin de préserver l'historique.
@@ -48,7 +48,7 @@ Procédure prototype :
 6. Lancer `python manage.py index_approved_sources` après approbation.
 7. Contrôler les chunks et tester des questions dont les réponses sont explicitement présentes dans les passages.
 
-La commande d'indexation ne doit traiter que les documents approuvés avec un contenu non vide. Après archivage ou retrait d'une source, ses passages ne doivent plus être récupérables ; prévoir une réindexation/suppression des chunks lors de l'archivage dans une prochaine évolution avant tout pilote.
+La commande d'indexation ne doit traiter que les documents approuvés avec un contenu non vide. L'action d'archivage supprime les passages vectorisés de la source afin qu'ils ne puissent plus être récupérés.
 
 ## Limites connues avant pilote
 
