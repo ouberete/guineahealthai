@@ -1,8 +1,9 @@
-# Versions vérifiées le 14 décembre 2026 — versions exactes pour des builds reproductibles.
+# Versions exactes des dépendances directes.
 Django==6.1.4
 djangorestframework==3.18.3
 django-cors-headers==4.9.0
 psycopg[binary]==3.3.10
 pgvector==0.5.1
+python-decouple==3.8
 httpx==0.29.0
 pypdf==7.3.1
