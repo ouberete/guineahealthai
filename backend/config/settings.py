@@ -1,10 +1,14 @@
-import os
 from pathlib import Path
+from decouple import config, Csv
 
 BASE_DIR = Path(__file__).resolve().parent.parent
-SECRET_KEY = os.getenv("DJANGO_SECRET_KEY", "unsafe-development-key")
-DEBUG = os.getenv("DJANGO_DEBUG", "0") == "1"
-ALLOWED_HOSTS = [host.strip() for host in os.getenv("DJANGO_ALLOWED_HOSTS", "localhost").split(",") if host.strip()]
+SECRET_KEY = config("DJANGO_SECRET_KEY")
+DEBUG = config("DJANGO_DEBUG", default=False, cast=bool)
+ALLOWED_HOSTS = config(
+    "DJANGO_ALLOWED_HOSTS",
+    default="localhost,127.0.0.1",
+    cast=Csv(),
+)
 
 INSTALLED_APPS = [
     "django.contrib.admin",
@@ -45,12 +49,16 @@ ASGI_APPLICATION = "config.asgi.application"
 
 DATABASES = {"default": {
     "ENGINE": "django.db.backends.postgresql",
-    "NAME": os.getenv("POSTGRES_DB", "guineahealthai"),
-    "USER": os.getenv("POSTGRES_USER", "healthai"),
-    "PASSWORD": os.getenv("POSTGRES_PASSWORD", "local-dev-password-change-me"),
-    "HOST": os.getenv("POSTGRES_HOST", "db"),
-    "PORT": os.getenv("POSTGRES_PORT", "5432"),
+    "NAME": config("POSTGRES_DB", default="guineahealthai"),
+    "USER": config("POSTGRES_USER", default="healthai"),
+    "PASSWORD": config("POSTGRES_PASSWORD"),
+    "HOST": config("POSTGRES_HOST", default="db"),
+    "PORT": config("POSTGRES_PORT", default="5432"),
 }}
+
+OLLAMA_BASE_URL = config("OLLAMA_BASE_URL", default="http://host.docker.internal:11434")
+OLLAMA_CHAT_MODEL = config("OLLAMA_CHAT_MODEL", default="medgemma2:e4b")
+OLLAMA_EMBED_MODEL = config("OLLAMA_EMBED_MODEL", default="bge-m3:latest")
 
 LANGUAGE_CODE = "fr-fr"
 TIME_ZONE = "Africa/Conakry"
