@@ -1,5 +1,6 @@
 from pathlib import Path
-from decouple import config, Csv
+
+from decouple import Csv, config
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 SECRET_KEY = config("DJANGO_SECRET_KEY")
@@ -56,7 +57,15 @@ DATABASES = {"default": {
     "PORT": config("POSTGRES_PORT", default="5432"),
 }}
 
-OLLAMA_BASE_URL = config("OLLAMA_BASE_URL", default="http://host.docker.internal:11434")
+REST_FRAMEWORK = {
+    "DEFAULT_THROTTLE_RATES": {
+        "health_ask": "30/hour",
+    },
+}
+
+OLLAMA_BASE_URL = config(
+    "OLLAMA_BASE_URL", default="http://host.docker.internal:11434"
+)
 OLLAMA_CHAT_MODEL = config("OLLAMA_CHAT_MODEL", default="medgemma2:e4b")
 OLLAMA_EMBED_MODEL = config("OLLAMA_EMBED_MODEL", default="bge-m3:latest")
 
