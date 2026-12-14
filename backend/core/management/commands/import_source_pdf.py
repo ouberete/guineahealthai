@@ -2,8 +2,10 @@ import hashlib
 from datetime import date
 from pathlib import Path
 
+from django.core.exceptions import ValidationError
 from django.core.files import File
 from django.core.management.base import BaseCommand, CommandError
+from django.core.validators import URLValidator
 from pypdf import PdfReader
 
 from core.models import SourceDocument
@@ -19,12 +21,12 @@ class Command(BaseCommand):
 
     def add_arguments(self, parser):
         parser.add_argument("--file", required=True, help="Chemin local du PDF.")
-        parser.add_argument("--title", required=True, max_length=300)
-        parser.add_argument("--organization", required=True, max_length=200)
+        parser.add_argument("--title", required=True)
+        parser.add_argument("--organization", required=True)
         parser.add_argument("--url", default="")
-        parser.add_argument("--topic", default="", max_length=120)
-        parser.add_argument("--language", default="fr", max_length=20)
-        parser.add_argument("--version", default="", max_length=80)
+        parser.add_argument("--topic", default="")
+        parser.add_argument("--language", default="fr")
+        parser.add_argument("--version", default="")
         parser.add_argument("--published-at", default="", help="Date ISO YYYY-MM-DD.")
         parser.add_argument(
             "--document-type",
@@ -74,6 +76,26 @@ class Command(BaseCommand):
                 "Le PDF est peut-être numérisé : l'OCR n'est pas activé."
             )
 
+        title = options["title"].strip()
+        organization = options["organization"].strip()
+        url = options["url"].strip()
+        topic = options["topic"].strip()
+        language = options["language"].strip()
+        version = options["version"].strip()
+        if not title or len(title) > 300:
+            raise CommandError("Le titre est obligatoire et limité à 300 caractères.")
+        if not organization or len(organization) > 200:
+            raise CommandError("L'organisme est obligatoire et limité à 200 caractères.")
+        if len(url) > 1000 or (url and not url.lower().startswith(("https://", "http://"))):
+            raise CommandError("L'URL doit être une adresse HTTP(S) valide de 1 000 caractères maximum.")
+        if len(topic) > 120 or len(language) > 20 or len(version) > 80:
+            raise CommandError("Longueur excessive pour la thématique, la langue ou la version.")
+        if url:
+            try:
+                URLValidator(schemes=["http", "https"])(url)
+            except ValidationError as exc:
+                raise CommandError("URL de référence invalide.") from exc
+
         published_at = None
         if options["published_at"]:
             try:
@@ -86,22 +108,19 @@ class Command(BaseCommand):
             raise CommandError("Ce fichier PDF a déjà été importé (SHA-256 identique).")
 
         source = SourceDocument(
-            title=options["title"].strip(),
-            organization=options["organization"].strip(),
-            url=options["url"].strip(),
+            title=title,
+            organization=organization,
+            url=url,
             document_type=options["document_type"],
-            language=options["language"].strip(),
-            topic=options["topic"].strip(),
-            version=options["version"].strip(),
+            language=language,
+            topic=topic,
+            version=version,
             published_at=published_at,
             content_text=extracted_text,
             file_sha256=digest,
             page_count=page_count,
             status=SourceDocument.Status.DRAFT,
         )
-        if not source.title or not source.organization:
-            raise CommandError("Le titre et l'organisme émetteur sont obligatoires.")
-
         with path.open("rb") as stream:
             source.source_file.save(path.name, File(stream), save=False)
         source.save()
