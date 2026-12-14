@@ -14,11 +14,12 @@
 - [ ] Mettre en place les tests et la CI.
 
 ## Phase 2 — Gouvernance documentaire
-- [ ] Modèle de source et de version.
-- [ ] Workflow de revue et d'approbation.
-- [ ] Séparation des rôles techniques et médicaux.
-- [ ] Journal d'audit des validations.
-- [ ] Import contrôlé et extraction des passages.
+- [x] Modèle initial de source documentaire.
+- [x] Workflow initial de revue et d'approbation dans Django Admin.
+- [x] Permission distincte pour approuver/rejeter les sources médicales.
+- [x] Journal applicatif des transitions de statut.
+- [ ] Versionnement documentaire complet et import contrôlé (PDF, extraction, provenance et droits).
+- [ ] Suppression/invalidation automatique des embeddings à l'archivage.
 
 ## Phase 3 — Recherche et assistant
 - [ ] Génération et stockage des embeddings.
