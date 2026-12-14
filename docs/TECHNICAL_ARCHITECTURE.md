@@ -27,7 +27,10 @@ Angular est prévu pour l'interface conversationnelle, l'affichage des référen
 Django REST Framework porte les règles métier, l'authentification, les contrôles d'accès, la gestion du corpus, l'orchestration RAG et les journaux d'audit.
 
 ### Données
-PostgreSQL conserve les comptes et métadonnées documentaires. pgvector stocke les embeddings des passages documentaires. Le modèle `SourceChunk` lie chaque passage à sa source d'origine.
+PostgreSQL conserve les comptes et métadonnées documentaires. pgvector stocke les embeddings des passages documentaires. Le modèle `SourceChunk` lie chaque passage à sa source d'origine. `SourceReviewEvent` conserve les transitions de statut et les acteurs associés.
+
+### Gouvernance documentaire
+Les documents suivent les statuts brouillon, en revue, approuvé, rejeté et archivé. La permission Django `core.can_approve_medical_sources` est nécessaire pour approuver ou rejeter. Les transitions effectuées dans Django Admin sont historisées ; le contenu approuvé/archivé est en lecture seule et l'archivage supprime ses chunks vectorisés. Voir `docs/SOURCE_GOVERNANCE.md`. Ce journal applicatif n'est pas un audit inviolable.
 
 ### Modèles
 Ollama est utilisé en développement local. Sur macOS, un conteneur rejoint le service Ollama de l'hôte via `http://host.docker.internal:11434`. Les modèles configurés sont `bge-m3:latest` pour les embeddings et `medgemma2:e4b` comme modèle de génération candidat.
@@ -45,7 +48,7 @@ Ollama est utilisé en développement local. Sur macOS, un conteneur rejoint le 
 Commande d'indexation interne :
 `python manage.py index_approved_sources`
 
-Le pipeline est un socle expérimental : les tests, la migration, la dimension réelle du modèle, la qualité de récupération et la qualité des réponses doivent être vérifiés localement avant utilisation. L'endpoint conversationnel public n'est pas encore exposé.
+Le pipeline est un socle expérimental. L'API `POST /api/ask/` est exposée et limitée par un throttle ; elle doit rester réservée aux tests internes tant que le corpus, la qualité de récupération, les réponses et les garde-fous n'ont pas été évalués. L'API `GET /api/sources/` ne retourne que les métadonnées des sources approuvées.
 
 ## Sécurité médicale
 
