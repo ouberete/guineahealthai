@@ -7,10 +7,10 @@ from .models import SourceChunk, SourceDocument, SourceReviewEvent
 
 @admin.register(SourceDocument)
 class SourceDocumentAdmin(admin.ModelAdmin):
-    list_display = ("title", "organization", "topic", "language", "status", "reviewed_at")
+    list_display = ("title", "organization", "topic", "language", "status", "page_count", "reviewed_at")
     list_filter = ("status", "language", "document_type", "topic")
     search_fields = ("title", "organization", "topic", "summary")
-    readonly_fields = ("created_at", "updated_at", "reviewed_at", "reviewer", "status")
+    readonly_fields = ("created_at", "updated_at", "reviewed_at", "reviewer", "status", "source_file", "file_sha256", "page_count")
     actions = ("submit_for_review", "approve_sources", "reject_sources", "archive_sources")
 
     def get_readonly_fields(self, request, obj=None):
