@@ -35,6 +35,27 @@ Chaque transition effectuée par les actions de l'administration crée un évén
 
 La suppression des sources et des événements est désactivée dans l'administration. Les événements constituent une piste d'audit applicative, mais ne remplacent pas un journal d'audit de sécurité centralisé et protégé contre les administrateurs système.
 
+## Import PDF (prototype)
+
+La commande `import_source_pdf` accepte un chemin local accessible depuis le conteneur backend. Elle vérifie la signature PDF, la taille (25 Mio maximum), le nombre de pages (500 maximum), le chiffrement et la possibilité d'extraire au moins 200 caractères. Elle calcule un SHA-256, conserve le PDF original sous `MEDIA_ROOT/medical_sources/`, enregistre le texte avec des marqueurs de page et crée une source au statut **brouillon**. Un même fichier (SHA-256 identique) ne peut pas être importé deux fois.
+
+Exemple depuis le dossier du projet, après avoir placé le fichier dans `./imports/guide.pdf` :
+
+```bash
+docker-compose exec backend python manage.py import_source_pdf \
+  --file /app/imports/guide.pdf \
+  --title "Guide de prévention" \
+  --organization "Organisation éditrice" \
+  --url "https://exemple.org/guide" \
+  --topic "Prévention" \
+  --language fr \
+  --version "2026"
+```
+
+Pour rendre le fichier accessible dans le conteneur, monter temporairement un dossier d'import en lecture seule ou copier le PDF dans le conteneur. Ne pas ajouter les PDF médicaux au dépôt Git.
+
+**Limites :** l'OCR n'est pas activé ; les PDF scannés ou protégés sont refusés. L'extraction doit être relue visuellement page par page avant soumission. Le fichier original et le dossier `media/` doivent être sauvegardés et protégés en production ; aucun endpoint public d'upload n'est exposé.
+
 ## Import et indexation
 
 Le contenu doit provenir d'une source légitime et traçable. Conserver la référence originale, l'organisme, le titre, la langue, la version et la date de publication. Vérifier les droits de reproduction et les conditions d'utilisation avant d'importer un document complet.
