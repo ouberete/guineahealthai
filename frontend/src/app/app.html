@@ -1,5 +1,10 @@
 <div class="app-shell">
-  <app-sidebar (newConversation)="startNewConversation()" />
+  <app-sidebar
+    [conversations]="conversations()"
+    [activeConversationId]="activeConversationId()"
+    (newConversation)="startNewConversation()"
+    (selectConversation)="selectConversation($event)"
+  />
 
   <main class="main-panel">
     <header class="topbar">
