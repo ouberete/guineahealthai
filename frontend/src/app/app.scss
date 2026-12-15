@@ -113,8 +113,7 @@
 .suggestion-text { display: flex; flex: 1; flex-direction: column; gap: 3px; }
 .suggestion-text strong { color: var(--forest); font-size: 11px; font-weight: 700; }
 .suggestion-text small { color: #849087; font-size: 10px; }
-.suggestion-arrow { color: #8aa393; font-size: 14px; transition: transform 150ms ease; }
-.suggestion-list button:hover .suggestion-arrow { transform: translate(2px,-2px); }
+.suggestion-arrow { color: #8aa393; font-size: 14px; }
 .typing-indicator { display: flex; align-items: center; gap: 10px; color: #829188; font-size: 11px; }
 
 @media (max-height: 760px) and (min-width: 761px) {
