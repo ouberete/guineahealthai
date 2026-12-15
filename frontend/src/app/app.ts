@@ -1,5 +1,6 @@
 import { Component, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { Sidebar } from './sidebar';
 import { ChatApiService, Source } from './chat-api.service';
 
 type Message = {
@@ -13,7 +14,7 @@ type Message = {
 
 @Component({
   selector: 'app-root',
-  imports: [FormsModule],
+  imports: [FormsModule, Sidebar],
   templateUrl: './app.html',
   styleUrl: './app.scss',
 })
