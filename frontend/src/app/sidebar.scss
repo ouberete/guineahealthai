@@ -1,93 +1,27 @@
-:host {
-  display: block;
-  width: 264px;
-  flex: 0 0 264px;
-}
-
-.sidebar {
-  box-sizing: border-box;
-  display: flex;
-  min-height: 100dvh;
-  flex-direction: column;
-  padding: 28px 18px 22px;
-  border-right: 1px solid #e7eee8;
-  background: #f3f7f3;
-}
-
-.brand {
-  display: flex;
-  align-items: center;
-  gap: 11px;
-  color: inherit;
-  text-decoration: none;
-}
-
-.brand-mark {
-  display: inline-flex;
-  width: 38px;
-  height: 38px;
-  flex: 0 0 38px;
-}
-
+:host { display: block; width: 264px; flex: 0 0 264px; }
+.sidebar { box-sizing: border-box; display: flex; min-height: 100dvh; flex-direction: column; padding: 25px 18px 22px; border-right: 1px solid #e5ebe5; background: #f2f6f1; }
+.brand { display: flex; align-items: center; gap: 10px; color: #173b32; text-decoration: none; }
+.brand-mark { display: inline-flex; width: 40px; height: 40px; flex: 0 0 40px; }
 .brand-mark svg { width: 100%; height: 100%; }
-.brand-mark rect { fill: #087b58; stroke: #087b58; }
-.brand-mark path { stroke: white; stroke-width: 3.4; stroke-linecap: round; }
-.brand-name { font-size: 15px; letter-spacing: -.35px; }
-.brand-name strong { color: #087b58; }
+.brand-mark rect { fill: #173b32; stroke: #173b32; }
+.brand-mark path { stroke: #fff; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
+.brand-name { font-size: 14px; letter-spacing: -.35px; }
+.brand-name strong { color: #087f5b; font-weight: 700; }
 
-.new-chat {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  width: 100%;
-  margin-top: 42px;
-  padding: 13px 14px;
-  border: 1px solid #dce8df;
-  border-radius: 11px;
-  background: white;
-  color: #1c4939;
-  font: inherit;
-  font-size: 13px;
-  font-weight: 600;
-  cursor: pointer;
-}
+.new-chat { display: flex; align-items: center; gap: 10px; width: 100%; margin-top: 43px; padding: 12px 14px; border: 1px solid #dce6dd; border-radius: 9px; background: #fff; color: #214b3b; font: inherit; font-size: 12px; font-weight: 650; cursor: pointer; transition: border-color 150ms ease, background 150ms ease; }
+.new-chat:hover { border-color: #91b8a0; background: #fbfefb; }
+.new-chat:focus-visible { outline: 2px solid #087f5b; outline-offset: 2px; }
+.new-chat span { color: #087f5b; font-size: 19px; line-height: 14px; }
 
-.new-chat:hover { border-color: #8ab9a1; background: #fafffb; }
-.new-chat span { font-size: 20px; line-height: 14px; }
+.sidebar-intro { margin-top: 29px; padding: 16px 13px 17px; border-left: 2px solid #087f5b; background: #e8f0e9; }
+.intro-kicker { color: #087f5b; font-size: 8px; font-weight: 700; letter-spacing: 1.25px; }
+.sidebar-intro p { margin: 9px 0 0; color: #53685d; font-size: 11px; line-height: 1.7; }
 
-.sidebar-note {
-  display: flex;
-  gap: 10px;
-  margin-top: 30px;
-  padding: 14px 12px;
-  border-radius: 10px;
-  background: #eaf3ed;
-  color: #52675c;
-}
+.sidebar-bottom { display: flex; flex-direction: column; gap: 9px; margin-top: auto; padding: 17px 7px 0; border-top: 1px solid #dce6dd; }
+.sidebar-label { color: #829188; font-size: 8px; font-weight: 700; letter-spacing: 1.4px; }
+.country-line { display: flex; align-items: center; gap: 8px; color: #244c3c; font-size: 12px; font-weight: 700; }
+.country-mark { width: 7px; height: 7px; border-radius: 50%; background: #087f5b; }
+.country-code { margin-left: auto; color: #9aa89f; font-size: 9px; letter-spacing: 1px; }
+.sidebar-caption { max-width: 190px; color: #87958d; font-size: 10px; line-height: 1.6; }
 
-.sidebar-note p { margin: 0; font-size: 12px; line-height: 1.6; }
-.note-icon { color: #07845d; font-size: 17px; }
-
-.sidebar-bottom {
-  display: flex;
-  flex-direction: column;
-  gap: 7px;
-  margin-top: auto;
-  padding: 18px 8px 0;
-  border-top: 1px solid #dfe9e1;
-  font-size: 12px;
-}
-
-.sidebar-label {
-  color: #789087;
-  font-size: 9px;
-  font-weight: 700;
-  letter-spacing: 1.5px;
-}
-
-.sidebar-bottom strong { color: #087b58; font-size: 13px; }
-.version { color: #87958d; font-size: 11px; }
-
-@media (max-width: 760px) {
-  :host { display: none; }
-}
+@media (max-width: 760px) { :host { display: none; } }
