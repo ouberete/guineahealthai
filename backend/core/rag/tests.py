@@ -82,3 +82,38 @@ class GroundedAnswerTests(SimpleTestCase):
         self.assertFalse(result["grounded"])
         self.assertEqual(result["sources"], [])
         self.assertEqual(result["answer"], NO_SOURCE_ANSWER)
+
+
+class RetrievalRelevanceTests(SimpleTestCase):
+    @patch("core.rag.retrieval.embed_texts")
+    def test_blank_question_does_not_call_embedding_service(self, embed):
+        from core.rag.retrieval import retrieve_context
+
+        self.assertEqual(retrieve_context("   "), [])
+        embed.assert_not_called()
+
+    @patch.dict("os.environ", {"RAG_MAX_COSINE_DISTANCE": "0.42"})
+    def test_configured_distance_is_used_as_a_retrieval_cutoff(self):
+        from core.rag.retrieval import _max_cosine_distance
+
+        self.assertEqual(_max_cosine_distance(), 0.42)
+
+    @patch.dict("os.environ", {"RAG_MAX_COSINE_DISTANCE": "invalid"})
+    def test_invalid_distance_configuration_fails_closed(self):
+        from core.rag.retrieval import _max_cosine_distance
+        from core.rag.ollama import OllamaError
+
+        with self.assertRaises(OllamaError):
+            _max_cosine_distance()
+
+    @patch("core.rag.retrieval.embed_texts", return_value=[[0.0] * 1024])
+    @patch("core.rag.retrieval.SourceChunk.objects.filter")
+    def test_retrieval_excludes_passages_beyond_distance_cutoff(self, queryset, embed):
+        from core.rag.retrieval import retrieve_context
+
+        queryset.return_value.annotate.return_value.filter.return_value.select_related.return_value.order_by.return_value.__getitem__.return_value = []
+        retrieve_context("Question de test")
+
+        queryset.return_value.annotate.return_value.filter.assert_called_once()
+        kwargs = queryset.return_value.annotate.return_value.filter.call_args.kwargs
+        self.assertEqual(kwargs, {"distance__lte": 0.55})
