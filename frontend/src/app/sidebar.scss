@@ -10,8 +10,18 @@
 
 .new-chat { display: flex; align-items: center; gap: 10px; width: 100%; margin-top: 43px; padding: 12px 14px; border: 1px solid #dce6dd; border-radius: 9px; background: #fff; color: #214b3b; font: inherit; font-size: 12px; font-weight: 650; cursor: pointer; transition: border-color 150ms ease, background 150ms ease; }
 .new-chat:hover { border-color: #91b8a0; background: #fbfefb; }
-.new-chat:focus-visible { outline: 2px solid #087f5b; outline-offset: 2px; }
+.new-chat:focus-visible, .history-item:focus-visible { outline: 2px solid #087f5b; outline-offset: 2px; }
 .new-chat span { color: #087f5b; font-size: 19px; line-height: 14px; }
+
+.history { margin-top: 28px; min-height: 0; }
+.history-heading { margin: 0 0 9px 7px; color: #829188; font-size: 8px; font-weight: 700; letter-spacing: 1.3px; }
+.history-list { display: flex; flex-direction: column; gap: 3px; max-height: min(38vh, 340px); overflow-y: auto; }
+.history-item { display: flex; align-items: center; gap: 9px; width: 100%; min-width: 0; padding: 9px 8px; border: 0; border-radius: 6px; background: transparent; color: #596b60; font: inherit; font-size: 10px; text-align: left; cursor: pointer; }
+.history-item > span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.history-item:hover { background: #e9f0e9; color: #244c3c; }
+.history-item.active { background: #e4eee6; color: #173b32; font-weight: 700; }
+.history-mark { width: 6px; height: 6px; flex: 0 0 6px; border: 1px solid #9bad9f; border-radius: 50%; }
+.history-item.active .history-mark { border-color: #087f5b; background: #087f5b; }
 
 .sidebar-intro { margin-top: 29px; padding: 16px 13px 17px; border-left: 2px solid #087f5b; background: #e8f0e9; }
 .intro-kicker { color: #087f5b; font-size: 8px; font-weight: 700; letter-spacing: 1.25px; }
