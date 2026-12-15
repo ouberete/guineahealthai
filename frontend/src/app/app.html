@@ -1,3 +1,4 @@
+
 <div class="app-shell">
   <app-sidebar (newConversation)="startNewConversation()" />
 
@@ -6,65 +7,141 @@
       <div class="mobile-brand">
         <span class="brand-mark small" aria-hidden="true">
           <svg viewBox="0 0 40 40" fill="none">
-            <rect x="1" y="1" width="38" height="38" rx="12" />
-            <path d="M20 10v20M10 20h20" />
+            <path d="M29 11.5A13 13 0 1 0 32.5 22" />
+            <path d="M21 20h12M27 14v12" />
           </svg>
         </span>
-        <strong>Guinea Health AI</strong>
+        <strong>Guinea Health <span>AI</span></strong>
       </div>
-      <div class="topbar-status">
-        <span class="status-dot"></span>
-        Prototype en développement
+
+      <div class="topbar-context">
+        <span class="context-indicator"></span>
+        INFORMATION SANTÉ <span class="context-separator">/</span> GUINÉE
       </div>
     </header>
 
-    <section class="conversation" aria-label="Conversation avec Guinea Health AI">
-      <div class="welcome-block">
-        <div class="welcome-symbol" aria-hidden="true">
-          <svg viewBox="0 0 48 48" fill="none">
-            <path d="M24 5v38M5 24h38" />
-            <circle cx="24" cy="24" r="21" />
-          </svg>
-        </div>
-        <p class="eyebrow">VOTRE ASSISTANT SANTÉ</p>
-        <h1>Votre santé mérite<br /><span>des réponses claires.</span></h1>
-        <p class="welcome-copy">
-          Des informations compréhensibles, des conseils de prévention et une
-          meilleure orientation dans le parcours de santé.
-        </p>
-      </div>
+    <section
+      class="conversation"
+      aria-label="Conversation avec Guinea Health AI"
+    >
+      @if (messages().length === 1) {
+        <section class="welcome-block">
+          <div class="welcome-heading">
+            <p class="eyebrow">
+              <span class="eyebrow-line"></span>
+              GUINEA HEALTH AI
+            </p>
+
+            <h1>
+              Une question sur<br />
+              votre santé ?
+              <span>Commençons par là.</span>
+            </h1>
+
+            <p class="welcome-copy">
+              Maladies, symptômes, prévention ou soins :
+              posez votre question avec vos propres mots.
+            </p>
+          </div>
+
+          <div class="welcome-visual" aria-hidden="true">
+            <div class="visual-circle visual-circle-one"></div>
+            <div class="visual-circle visual-circle-two"></div>
+            <div class="visual-core">
+              <svg viewBox="0 0 64 64" fill="none">
+                <path
+                  d="M32 12v40M12 32h40"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                />
+              </svg>
+            </div>
+            <span class="visual-label">GH / 01</span>
+          </div>
+        </section>
+      }
 
       <div class="message-list" aria-live="polite">
         @for (message of messages(); track message.id) {
-          <article class="message" [class.user-message]="message.role === 'user'" [class.assistant-message]="message.role === 'assistant'">
+          <article
+            class="message"
+            [class.user-message]="message.role === 'user'"
+            [class.assistant-message]="message.role === 'assistant'"
+          >
             @if (message.role === 'assistant') {
-              <span class="avatar" aria-hidden="true">+</span>
+              <span class="avatar" aria-hidden="true">
+                <svg viewBox="0 0 32 32" fill="none">
+                  <path
+                    d="M16 7v18M7 16h18"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                  />
+                </svg>
+              </span>
             }
-            <div class="message-body" [class.ungrounded-answer]="message.role === 'assistant' && message.grounded === false">
+
+            <div
+              class="message-body"
+              [class.ungrounded-answer]="
+                message.role === 'assistant' && message.grounded === false
+              "
+            >
               <div class="message-meta">
-                <strong>{{ message.role === 'assistant' ? 'Guinea Health AI' : 'Vous' }}</strong>
+                <strong>
+                  {{ message.role === 'assistant' ? 'Guinea Health AI' : 'Vous' }}
+                </strong>
+
                 <time>{{ message.time }}</time>
+
                 @if (message.role === 'assistant' && message.grounded === true) {
-                  <span class="grounded-tag"><span aria-hidden="true">✓</span> Sources approuvées</span>
+                  <span class="grounded-tag">
+                    <span aria-hidden="true">✓</span>
+                    Sources approuvées
+                  </span>
                 }
+
                 @if (message.role === 'assistant' && message.grounded === false) {
-                  <span class="ungrounded-tag" role="status"><span aria-hidden="true">!</span> Réponse non étayée</span>
+                  <span class="ungrounded-tag" role="status">
+                    <span aria-hidden="true">!</span>
+                    Réponse non étayée
+                  </span>
                 }
               </div>
+
               <p>{{ message.content }}</p>
+
               @if (message.role === 'assistant' && message.grounded === false) {
-                <p class="answer-note">Cette réponse ne s’appuie pas sur une source médicale approuvée. Elle ne doit pas être considérée comme une recommandation médicale.</p>
+                <p class="answer-note">
+                  Cette réponse ne s’appuie pas sur une source médicale
+                  approuvée. Elle ne doit pas être considérée comme
+                  une recommandation médicale.
+                </p>
               }
+
               @if (message.sources?.length) {
                 <div class="source-list">
-                  <span class="source-heading">Sources consultées</span>
+                  <div class="source-heading">
+                    <span class="source-indicator"></span>
+                    DOCUMENTATION DE RÉFÉRENCE
+                  </div>
+
                   @for (source of message.sources; track source.id) {
                     <div class="source-item">
                       @if (source.url) {
-                        <a [href]="source.url" target="_blank" rel="noopener noreferrer">{{ source.title }}</a>
+                        <a
+                          [href]="source.url"
+                          target="_blank"
+                          rel="noopener noreferrer"
+                        >
+                          {{ source.title }}
+                          <span aria-hidden="true">↗</span>
+                        </a>
                       } @else {
                         <span>{{ source.title }}</span>
                       }
+
                       @if (source.organization) {
                         <small>{{ source.organization }}</small>
                       }
@@ -75,32 +152,68 @@
             </div>
           </article>
         }
+
         @if (isSending()) {
           <div class="typing-indicator" role="status">
             <span class="avatar" aria-hidden="true">+</span>
-            <span>Recherche dans les sources approuvées…</span>
+            <span>Recherche dans les sources disponibles…</span>
           </div>
         }
       </div>
 
       @if (messages().length === 1) {
         <div class="suggestions">
-          <p>Pour commencer, vous pouvez demander :</p>
+          <div class="suggestions-heading">
+            <span>POUR COMMENCER</span>
+            <span class="suggestions-rule"></span>
+          </div>
+
           <div class="suggestion-list">
-            <button type="button" (click)="useSuggestion('Comment prévenir le paludisme ?')">
-              <span aria-hidden="true">♡</span> Prévention du paludisme
+            <button
+              type="button"
+              (click)="useSuggestion('Comment prévenir le paludisme ?')"
+            >
+              <span class="suggestion-number">01</span>
+              <span class="suggestion-text">
+                <strong>Prévention</strong>
+                <small>Comment éviter certaines maladies ?</small>
+              </span>
+              <span class="suggestion-arrow" aria-hidden="true">↗</span>
             </button>
-            <button type="button" (click)="useSuggestion('Quels sont les signes qui doivent m’alerter ?')">
-              <span aria-hidden="true">⌁</span> Comprendre les symptômes
+
+            <button
+              type="button"
+              (click)="useSuggestion('Quels sont les signes qui doivent m’alerter ?')"
+            >
+              <span class="suggestion-number">02</span>
+              <span class="suggestion-text">
+                <strong>Symptômes</strong>
+                <small>Quels signes doivent m'alerter ?</small>
+              </span>
+              <span class="suggestion-arrow" aria-hidden="true">↗</span>
             </button>
-            <button type="button" (click)="useSuggestion('Comment bien préparer une consultation médicale ?')">
-              <span aria-hidden="true">＋</span> Préparer une consultation
+
+            <button
+              type="button"
+              (click)="useSuggestion('Comment bien préparer une consultation médicale ?')"
+            >
+              <span class="suggestion-number">03</span>
+              <span class="suggestion-text">
+                <strong>Consultation</strong>
+                <small>Comment bien s'y préparer ?</small>
+              </span>
+              <span class="suggestion-arrow" aria-hidden="true">↗</span>
             </button>
           </div>
         </div>
       }
     </section>
 
-    <app-composer [draft]="draft()" [disabled]="isSending()" (draftChange)="draft.set($event)" (submitted)="sendMessage()" />
+    <app-composer
+      [draft]="draft()"
+      [disabled]="isSending()"
+      (draftChange)="draft.set($event)"
+      (submitted)="sendMessage()"
+    />
   </main>
 </div>
