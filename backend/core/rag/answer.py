@@ -1,4 +1,5 @@
 import os
+import re
 
 import httpx
 
@@ -6,6 +7,7 @@ from core.rag.ollama import OLLAMA_BASE_URL, OllamaError
 from core.rag.retrieval import retrieve_context
 
 CHAT_MODEL = os.getenv("OLLAMA_CHAT_MODEL", "medgemma2:e4b")
+CITATION_PATTERN = re.compile(r"\[S(\d+)\]")
 
 SYSTEM_PROMPT = """Tu es un assistant d'information générale, de prévention et d'orientation en santé pour le grand public en Guinée.
 Tu n'es pas médecin et tu ne poses jamais de diagnostic. Tu ne prescris aucun médicament, dosage ou traitement personnalisé.
@@ -13,7 +15,7 @@ Utilise uniquement les informations présentes dans les extraits documentaires a
 N'invente aucune recommandation, source, adresse ou numéro d'urgence.
 Si les extraits ne permettent pas de répondre, dis clairement que les sources approuvées disponibles sont insuffisantes et recommande de consulter un professionnel de santé.
 Ne présente jamais une hypothèse comme un fait. Pour une situation qui semble urgente, recommande une prise en charge médicale urgente sans retarder l'orientation par des questions.
-Réponds en français clair et accessible. Cite les références par leur identifiant [S1], [S2], etc."""
+Réponds en français clair et accessible. Cite chaque information médicale importante avec les identifiants documentaires fournis, au format [S1], [S2], etc. N'invente jamais d'identifiant."""
 
 NO_SOURCE_ANSWER = (
     "Je ne dispose pas de source approuvée suffisante pour répondre de manière fiable. "
@@ -21,14 +23,19 @@ NO_SOURCE_ANSWER = (
 )
 
 
+def _unverified_answer() -> dict:
+    """Fail closed when the model does not provide verifiable source references."""
+    return {
+        "answer": NO_SOURCE_ANSWER,
+        "sources": [],
+        "grounded": False,
+    }
+
+
 def answer_from_approved_sources(question: str, limit: int = 5) -> dict:
     passages = retrieve_context(question, limit=limit)
     if not passages:
-        return {
-            "answer": NO_SOURCE_ANSWER,
-            "sources": [],
-            "grounded": False,
-        }
+        return _unverified_answer()
 
     source_map = {}
     context_parts = []
@@ -55,7 +62,8 @@ def answer_from_approved_sources(question: str, limit: int = 5) -> dict:
         f"{question.strip()}\n\n"
         "Extraits documentaires approuvés :\n"
         f"{context}\n\n"
-        "Réponds uniquement à partir de ces extraits et cite les références [S1], [S2], etc."
+        "Réponds uniquement à partir de ces extraits. Cite les références réellement utilisées "
+        "au format [S1], [S2], etc. N'utilise aucun identifiant absent des extraits."
     )
     try:
         response = httpx.post(
@@ -78,10 +86,19 @@ def answer_from_approved_sources(question: str, limit: int = 5) -> dict:
     except (httpx.HTTPError, ValueError, AttributeError) as exc:
         raise OllamaError(f"Unable to generate answer with Ollama: {exc}") from exc
 
-    public_sources = [
-        {key: value for key, value in source.items() if key != "label"}
-        for source in source_map.values()
-    ]
+    cited_numbers = {int(number) for number in CITATION_PATTERN.findall(answer)}
+    available_numbers = set(range(1, len(source_map) + 1))
+    if not cited_numbers or not cited_numbers.issubset(available_numbers):
+        return _unverified_answer()
+
+    public_sources = []
+    for source in source_map.values():
+        number = int(source["label"][1:])
+        if number in cited_numbers:
+            public_sources.append({
+                key: value for key, value in source.items() if key != "label"
+            })
+
     return {
         "answer": answer,
         "sources": public_sources,
