@@ -16,3 +16,4 @@ coverage/
 *.sqlite3
 media/
 staticfiles/
+imports/
