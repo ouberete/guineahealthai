@@ -1,7 +1,9 @@
 import { Component, input, output } from '@angular/core';
+import { FormsModule } from '@angular/forms';
 
 @Component({
   selector: 'app-composer',
+  imports: [FormsModule],
   templateUrl: './composer.html',
   styleUrl: './composer.scss',
 })
