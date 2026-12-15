@@ -80,4 +80,32 @@ describe('App', () => {
     expect(answer?.sources?.length).toBe(1);
     expect(answer?.sources?.[0]?.title).toBe('Guide de démonstration');
   });
+
+  it('should keep previous conversations available during the session', () => {
+    const fixture = TestBed.createComponent(App);
+    const app = fixture.componentInstance as unknown as {
+      draft: { set: (value: string) => void };
+      sendMessage: () => void;
+      startNewConversation: () => void;
+      selectConversation: (id: number) => void;
+      messages: () => Array<{ role: string; content: string }>;
+      conversations: () => Array<{ id: number; title: string }>;
+    };
+    const http = TestBed.inject(HttpTestingController);
+
+    app.draft.set('Comment prévenir le paludisme ?');
+    app.sendMessage();
+    const request = http.expectOne('/api/ask/');
+    request.flush({ answer: 'Consultez les sources approuvées.', grounded: true, sources: [] });
+
+    const previousId = app.conversations()[0]?.id;
+    expect(app.conversations()[0]?.title).toContain('Comment prévenir le paludisme');
+
+    app.startNewConversation();
+    expect(app.messages().some((message) => message.role === 'user')).toBe(false);
+
+    app.selectConversation(previousId!);
+    expect(app.messages().some((message) => message.content === 'Comment prévenir le paludisme ?')).toBe(true);
+    expect(app.messages().some((message) => message.content === 'Consultez les sources approuvées.')).toBe(true);
+  });
 });
