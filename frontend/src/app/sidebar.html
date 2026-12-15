@@ -15,6 +15,27 @@
     Nouvelle conversation
   </button>
 
+  @if (conversations().length) {
+    <section class="history" aria-label="Conversations récentes">
+      <p class="history-heading">VOS CONVERSATIONS</p>
+      <nav class="history-list">
+        @for (conversation of conversations(); track conversation.id) {
+          <button
+            type="button"
+            class="history-item"
+            [class.active]="activeConversationId() === conversation.id"
+            [attr.aria-current]="activeConversationId() === conversation.id ? 'page' : null"
+            (click)="selectConversation.emit(conversation.id)"
+            [title]="conversation.title"
+          >
+            <span class="history-mark" aria-hidden="true"></span>
+            <span>{{ conversation.title }}</span>
+          </button>
+        }
+      </nav>
+    </section>
+  }
+
   <div class="sidebar-intro">
     <span class="intro-kicker">SANTÉ &amp; PRÉVENTION</span>
     <p>Des informations claires pour mieux comprendre les questions de santé du quotidien.</p>
