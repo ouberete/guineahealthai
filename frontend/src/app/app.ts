@@ -1,21 +1,6 @@
-import { HttpClient } from '@angular/common/http';
 import { Component, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-
-type Source = {
-  id: string;
-  title: string;
-  organization?: string;
-  url?: string | null;
-  version?: string | null;
-  reviewed_at?: string | null;
-};
-
-type AskResponse = {
-  answer: string;
-  sources: Source[];
-  grounded: boolean;
-};
+import { ChatApiService, Source } from './chat-api.service';
 
 type Message = {
   id: number;
@@ -33,7 +18,7 @@ type Message = {
   styleUrl: './app.scss',
 })
 export class App {
-  private readonly http = inject(HttpClient);
+  private readonly chatApi = inject(ChatApiService);
   protected readonly draft = signal('');
   protected readonly isSending = signal(false);
   protected readonly messages = signal<Message[]>([
@@ -61,7 +46,7 @@ export class App {
     this.draft.set('');
     this.isSending.set(true);
 
-    this.http.post<AskResponse>('/api/ask/', { question }).subscribe({
+    this.chatApi.ask(question).subscribe({
       next: (response) => {
         const safeAnswer = response.grounded
           ? response.answer
