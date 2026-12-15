@@ -1,0 +1,31 @@
+<footer class="composer-area">
+  <form class="composer" (ngSubmit)="submit()">
+    <label class="visually-hidden" for="message-input">Écrire votre message</label>
+    <textarea
+      id="message-input"
+      name="message"
+      rows="1"
+      [value]="draft()"
+      (input)="updateDraft($event)"
+      (keydown.enter)="$event.preventDefault(); submit()"
+      placeholder="Posez votre question sur la santé…"
+      [disabled]="disabled()"
+    ></textarea>
+    <button class="send-button" type="submit" [disabled]="!draft().trim() || disabled()" aria-label="Envoyer le message">
+      <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+        <path d="M12 19V5M6 11l6-6 6 6" />
+      </svg>
+    </button>
+  </form>
+  <div class="composer-caption">
+    <span>Les réponses dépendent des sources approuvées disponibles.</span>
+    <span class="prototype-label">Prototype non médical</span>
+  </div>
+  <div class="disclaimer">
+    <span aria-hidden="true">ⓘ</span>
+    Cet outil fournit de l’information générale. Il ne remplace pas l’avis
+    d’un professionnel de santé, ne pose pas de diagnostic et ne prescrit
+    aucun traitement. En cas d’urgence, contactez les services de santé
+    appropriés sans attendre.
+  </div>
+</footer>
