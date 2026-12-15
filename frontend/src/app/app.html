@@ -1,31 +1,5 @@
 <div class="app-shell">
-  <aside class="sidebar" aria-label="Navigation principale">
-    <a class="brand" href="/" aria-label="Guinea Health AI, accueil">
-      <span class="brand-mark" aria-hidden="true">
-        <svg viewBox="0 0 40 40" fill="none">
-          <rect x="1" y="1" width="38" height="38" rx="12" />
-          <path d="M20 10v20M10 20h20" />
-        </svg>
-      </span>
-      <span class="brand-name">Guinea <strong>Health AI</strong></span>
-    </a>
-
-    <button class="new-chat" type="button" (click)="startNewConversation()">
-      <span aria-hidden="true">＋</span>
-      Nouvelle conversation
-    </button>
-
-    <div class="sidebar-note">
-      <span class="note-icon" aria-hidden="true">✦</span>
-      <p>Un assistant numérique pour mieux comprendre la santé et s’orienter.</p>
-    </div>
-
-    <div class="sidebar-bottom">
-      <span class="sidebar-label">UN PROJET</span>
-      <strong>Tech &amp; More</strong>
-      <span class="version">Prototype · Version initiale</span>
-    </div>
-  </aside>
+  <app-sidebar (newConversation)="startNewConversation()" />
 
   <main class="main-panel">
     <header class="topbar">
