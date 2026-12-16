@@ -47,6 +47,7 @@
       </form>
       @if (!isRegister) {
         <p class="switch-mode"><a routerLink="/mot-de-passe/oublie">Mot de passe oublié ?</a></p>
+        <p class="switch-mode"><button class="secondary-button" type="button" (click)="resendVerification()" [disabled]="resendBusy() || !email().trim()">{{ resendBusy() ? 'Envoi en cours…' : 'Renvoyer l’e-mail de confirmation' }}</button></p>
       }
       <p class="switch-mode">
         {{ isRegister ? 'Vous avez déjà un compte ?' : 'Vous n’avez pas encore de compte ?' }}
