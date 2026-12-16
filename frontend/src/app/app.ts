@@ -1,5 +1,7 @@
 import { Component, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { RouterLink } from '@angular/router';
+import { AuthService } from './auth.service';
 import { Sidebar, ChatHistoryItem } from './sidebar';
 import { Composer } from './composer';
 import { ChatApiService, Source } from './chat-api.service';
@@ -15,12 +17,13 @@ type Message = {
 
 @Component({
   selector: 'app-root',
-  imports: [FormsModule, Sidebar, Composer],
+  imports: [FormsModule, RouterLink, Sidebar, Composer],
   templateUrl: './app.html',
   styleUrl: './app.scss',
 })
 export class App {
   private readonly chatApi = inject(ChatApiService);
+  protected readonly auth = inject(AuthService);
   private nextId = Date.now();
   private readonly conversationStore = new Map<number, Message[]>();
 
@@ -32,6 +35,11 @@ export class App {
 
   constructor() {
     this.conversationStore.set(this.activeConversationId(), this.messages());
+    this.auth.refresh().subscribe();
+  }
+
+  protected logout(): void {
+    this.auth.logout().subscribe(() => window.location.assign('/'));
   }
 
   protected sendMessage(): void {
