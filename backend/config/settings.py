@@ -65,6 +65,7 @@ REST_FRAMEWORK = {
         "health_ask": "30/hour",
         "auth_login": "10/hour",
         "auth_register": "5/hour",
+        "auth_password_reset": "5/hour",
     },
 }
 
