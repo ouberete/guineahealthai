@@ -37,6 +37,9 @@
           <span aria-hidden="true">→</span>
         </button>
       </form>
+      @if (!isRegister) {
+        <p class="switch-mode"><a routerLink="/mot-de-passe/oublie">Mot de passe oublié ?</a></p>
+      }
       <p class="switch-mode">
         {{ isRegister ? 'Vous avez déjà un compte ?' : 'Vous n’avez pas encore de compte ?' }}
         <a [routerLink]="isRegister ? '/connexion' : '/inscription'">{{ isRegister ? 'Se connecter' : 'Créer un compte' }}</a>
