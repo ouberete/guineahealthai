@@ -59,6 +59,18 @@ export class AuthService {
     );
   }
 
+  requestPasswordReset(email: string) {
+    return this.withCsrf(() =>
+      this.http.post<{ detail: string }>('/api/auth/password/reset/', { email }),
+    );
+  }
+
+  confirmPasswordReset(data: { uid: string; token: string; new_password: string }) {
+    return this.withCsrf(() =>
+      this.http.post<{ detail: string }>('/api/auth/password/reset/confirm/', data),
+    );
+  }
+
   changePassword(data: { current_password: string; new_password: string }) {
     return this.http.post<{ detail: string }>('/api/auth/password/', data);
   }
