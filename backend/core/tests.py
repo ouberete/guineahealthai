@@ -321,6 +321,12 @@ class AccountApiTests(TestCase):
             mail.outbox[0].alternatives[0][0],
         )
         self.assertEqual(self.client.get("/api/auth/me/").status_code, 403)
+        login_response = self.client.post(
+            "/api/auth/login/",
+            {"email": "personne@example.com", "password": "UnMotDePasse!2026"},
+            format="json",
+        )
+        self.assertEqual(login_response.status_code, 400)
 
     def test_email_verification_activates_account_and_token_cannot_be_reused(self):
         self.register()
