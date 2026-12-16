@@ -6,6 +6,7 @@ from django.contrib.auth.password_validation import validate_password
 from django.contrib.auth.tokens import PasswordResetTokenGenerator, default_token_generator
 from django.core.exceptions import ValidationError as DjangoValidationError
 from django.db import DatabaseError
+from django.utils import timezone
 from django.http import JsonResponse
 from django.middleware.csrf import get_token
 from django.utils.decorators import method_decorator
@@ -21,7 +22,7 @@ from rest_framework.throttling import AnonRateThrottle
 from rest_framework.views import APIView
 
 from core.email_service import EmailService
-from core.models import SourceDocument
+from core.models import EmailVerification, SourceDocument
 from core.rag.answer import answer_from_approved_sources
 from core.rag.ollama import OllamaError
 from core.serializers import ApprovedSourceSerializer
@@ -134,8 +135,7 @@ class RegisterView(APIView):
         serializer = RegisterSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         user = serializer.save()
-        user.is_active = False
-        user.save(update_fields=["is_active"])
+        EmailVerification.objects.create(user=user)
         try:
             send_verification_email(user)
         except Exception:
@@ -173,6 +173,11 @@ class LoginView(APIView):
         if not user.is_active:
             return Response(
                 {"detail": "Ce compte est désactivé. Contactez l’assistance."},
+                status=status.HTTP_403_FORBIDDEN,
+            )
+        if not is_email_verified(user):
+            return Response(
+                {"detail": "Confirmez votre adresse e-mail à partir du lien reçu avant de vous connecter."},
                 status=status.HTTP_403_FORBIDDEN,
             )
         login(request, user)
@@ -216,6 +221,15 @@ class PasswordChangeView(APIView):
 
 
 
+def is_email_verified(user):
+    try:
+        verification = user.email_verification
+    except EmailVerification.DoesNotExist:
+        # Les comptes créés avant l'introduction de cette vérification restent valides.
+        return True
+    return verification.verified_at is not None
+
+
 def send_verification_email(user):
     uid = urlsafe_base64_encode(force_bytes(user.pk))
     token = email_verification_token_generator.make_token(user)
@@ -242,15 +256,16 @@ class EmailVerificationView(APIView):
             return Response({"detail": "Ce lien de confirmation est invalide ou a expiré."}, status=status.HTTP_400_BAD_REQUEST)
         try:
             user_id = force_str(urlsafe_base64_decode(uid))
-            user = User.objects.get(pk=user_id)
-        except (TypeError, ValueError, OverflowError, User.DoesNotExist):
+            user = User.objects.get(pk=user_id, is_active=True)
+            verification = user.email_verification
+        except (TypeError, ValueError, OverflowError, User.DoesNotExist, EmailVerification.DoesNotExist):
             return Response({"detail": "Ce lien de confirmation est invalide ou a expiré."}, status=status.HTTP_400_BAD_REQUEST)
         if not email_verification_token_generator.check_token(user, token):
             return Response({"detail": "Ce lien de confirmation est invalide ou a expiré."}, status=status.HTTP_400_BAD_REQUEST)
-        if user.is_active:
+        if verification.verified_at is not None:
             return Response({"detail": "Cette adresse e-mail a déjà été confirmée."})
-        user.is_active = True
-        user.save(update_fields=["is_active"])
+        verification.verified_at = timezone.now()
+        verification.save(update_fields=["verified_at"])
         return Response({"detail": "Votre adresse e-mail est confirmée. Vous pouvez maintenant vous connecter."})
 
 
@@ -273,8 +288,9 @@ class EmailVerificationResendView(APIView):
         serializer.is_valid(raise_exception=True)
         user = User.objects.filter(
             email__iexact=serializer.validated_data["email"].strip().lower(),
-            is_active=False,
-        ).first()
+            is_active=True,
+            email_verification__verified_at__isnull=True,
+        ).select_related("email_verification").first()
         if user:
             try:
                 send_verification_email(user)
@@ -317,6 +333,8 @@ class PasswordResetRequestView(APIView):
         serializer.is_valid(raise_exception=True)
         email = serializer.validated_data["email"].strip().lower()
         user = User.objects.filter(email__iexact=email, is_active=True).first()
+        if user is not None and not is_email_verified(user):
+            user = None
 
         # Même réponse que l'adresse existe ou non, pour éviter l'énumération.
         if user:
