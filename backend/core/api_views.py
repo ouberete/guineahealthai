@@ -2,6 +2,7 @@ from django.contrib.auth import authenticate, get_user_model, login, logout, upd
 from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import ValidationError as DjangoValidationError
 from django.db import DatabaseError
+from django.http import JsonResponse
 from django.utils.decorators import method_decorator
 from django.views.decorators.csrf import csrf_protect, ensure_csrf_cookie, get_token
 from rest_framework import serializers, status
@@ -33,7 +34,7 @@ def user_payload(user):
 
 @ensure_csrf_cookie
 def csrf_token(request):
-    return Response({"csrfToken": get_token(request)})
+    return JsonResponse({"csrfToken": get_token(request)})
 
 
 class RegisterSerializer(serializers.Serializer):
