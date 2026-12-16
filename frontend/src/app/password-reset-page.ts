@@ -1,7 +1,7 @@
 import { Component, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import { HttpErrorResponse } from '@angular/common/http';
 import { AuthService } from './auth.service';
 
@@ -14,7 +14,6 @@ import { AuthService } from './auth.service';
 export class PasswordResetPage {
   private readonly auth = inject(AuthService);
   private readonly route = inject(ActivatedRoute);
-  private readonly router = inject(Router);
 
   readonly isConfirm = this.route.snapshot.routeConfig?.path === 'mot-de-passe/reinitialiser';
   readonly email = signal('');
