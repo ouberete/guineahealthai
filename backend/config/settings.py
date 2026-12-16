@@ -117,5 +117,5 @@ EMAIL_BACKEND = (
         else "django.core.mail.backends.dummy.EmailBackend"
     )
 )
-SITE_URL = config("SITE_URL", default="http://localhost:4200").rstrip("/")
+SITE_URL = config("SITE_URL", default="http://localhost:4200" if DEBUG else "").rstrip("/")
 PASSWORD_RESET_TIMEOUT = config("PASSWORD_RESET_TIMEOUT", default=3600, cast=int)
