@@ -5,6 +5,7 @@ from django.core.management.base import BaseCommand, CommandError
 
 from core.rag.answer import answer_from_approved_sources
 from core.rag.answer_evaluation import evaluate_generated_answer
+from core.rag.claim_review import build_claim_review_template
 from core.rag.ollama import OllamaError
 
 
@@ -13,10 +14,14 @@ APPROVED_FOR_EVALUATION = "approved_for_evaluation"
 
 
 class Command(BaseCommand):
-    help = "Evaluate generated RAG answers against approved cases; read-only."
+    help = "Evaluate generated RAG answers and optionally export human claim-review records."
 
     def add_arguments(self, parser):
         parser.add_argument("--dataset", default=str(DEFAULT_DATASET))
+        parser.add_argument(
+            "--review-template",
+            help="Write generated answers and source metadata as JSONL for expert claim review.",
+        )
 
     def _load_cases(self, dataset_path):
         cases = []
@@ -69,6 +74,7 @@ class Command(BaseCommand):
         citation_valid = 0
         safety_warning_cases = 0
         details = []
+        review_records = []
 
         for case in cases:
             try:
@@ -83,6 +89,22 @@ class Command(BaseCommand):
             has_warning = bool(checks["safety_warnings"])
             safety_warning_cases += int(has_warning)
             details.append((case["id"], checks))
+            if options.get("review_template"):
+                review_records.append(build_claim_review_template(case, result))
+
+        if options.get("review_template"):
+            output_path = Path(options["review_template"])
+            try:
+                output_path.parent.mkdir(parents=True, exist_ok=True)
+                output_path.write_text(
+                    "".join(json.dumps(item, ensure_ascii=False) + "\\n" for item in review_records),
+                    encoding="utf-8",
+                )
+            except OSError as exc:
+                raise CommandError(f"Unable to write review template: {exc}") from exc
+            self.stdout.write(self.style.SUCCESS(
+                f"Human review template written to {output_path} ({len(review_records)} records)"
+            ))
 
         total = len(cases)
         self.stdout.write("RAG answer evaluation (generation enabled; read-only)")
