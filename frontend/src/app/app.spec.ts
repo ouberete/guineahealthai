@@ -36,7 +36,7 @@ describe('App', () => {
     const compiled = fixture.nativeElement as HTMLElement;
     expect(compiled.textContent).toContain('La santé');
     expect(compiled.textContent).toContain('mieux comprise');
-    expect(compiled.textContent).toContain('Prototype non médical');
+    expect(compiled.textContent).toContain('Prototype en développement');
   });
 
   it('should send the question to the API and display its answer and sources', () => {
