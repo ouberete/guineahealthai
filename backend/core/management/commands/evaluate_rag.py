@@ -51,6 +51,13 @@ class Command(BaseCommand):
                         not isinstance(page, int) or page < 1 for page in item["expected_pages"]
                     ):
                         raise ValueError(f"Line {line_number}: answerable cases need positive expected page numbers")
+                    required_pages = item.get("required_pages", [])
+                    if not isinstance(required_pages, list) or any(
+                        not isinstance(page, int) or page < 1 for page in required_pages
+                    ) or not set(required_pages).issubset(set(item["expected_pages"])):
+                        raise ValueError(
+                            f"Line {line_number}: required_pages must be positive expected page numbers"
+                        )
                 elif item["source_title"] is not None or item["expected_pages"]:
                     raise ValueError(
                         f"Line {line_number}: unanswerable cases must use source_title=null and expected_pages=[]"
@@ -93,6 +100,7 @@ class Command(BaseCommand):
         hit_at_k = 0
         abstentions = 0
         false_retrievals = 0
+        complete_evidence_at_k = 0
         details = []
         for item, vector in zip(cases, vectors):
             matches = list(
@@ -105,18 +113,33 @@ class Command(BaseCommand):
             )
             if item["answerable"]:
                 rank = None
+                page_first_ranks = {}
                 for index, chunk in enumerate(matches, start=1):
                     same_source = chunk.source.title == item["source_title"]
-                    page_hit = chunk.page_start in item["expected_pages"] if chunk.page_start is not None else False
+                    page = chunk.page_start
+                    page_hit = page in item["expected_pages"] if page is not None else False
                     if same_source and page_hit:
-                        rank = index
-                        break
+                        if rank is None:
+                            rank = index
+                        page_first_ranks.setdefault(page, index)
+                required_pages = item.get("required_pages") or [item["expected_pages"][0]]
+                complete_rank = (
+                    max(page_first_ranks[page] for page in required_pages)
+                    if all(page in page_first_ranks for page in required_pages)
+                    else None
+                )
                 if rank == 1:
                     hit_at_1 += 1
                 if rank is not None:
                     hit_at_k += 1
+                if complete_rank is not None:
+                    complete_evidence_at_k += 1
                 reciprocal_ranks.append(1.0 / rank if rank is not None else 0.0)
-                details.append((item["id"], f"rank={rank or '-'}", len(matches)))
+                details.append((
+                    item["id"],
+                    f"rank={rank or '-'} complete_evidence_rank={complete_rank or '-'}",
+                    len(matches),
+                ))
             else:
                 abstained = not matches
                 if abstained:
@@ -136,6 +159,10 @@ class Command(BaseCommand):
         self.stdout.write(f"Recall@1: {hit_at_1 / answerable_count:.3f} ({hit_at_1}/{answerable_count})")
         self.stdout.write(f"Recall@{k}: {hit_at_k / answerable_count:.3f} ({hit_at_k}/{answerable_count})")
         self.stdout.write(f"MRR@{k}: {sum(reciprocal_ranks) / answerable_count:.3f}")
+        self.stdout.write(
+            f"CompleteEvidence@{k}: {complete_evidence_at_k / answerable_count:.3f} "
+            f"({complete_evidence_at_k}/{answerable_count})"
+        )
         if unanswerable_count:
             self.stdout.write(
                 f"Retrieval abstention rate: {abstentions / unanswerable_count:.3f} "
