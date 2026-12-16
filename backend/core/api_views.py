@@ -231,6 +231,8 @@ def is_email_verified(user):
 
 
 def send_verification_email(user):
+    if not settings.SITE_URL:
+        raise RuntimeError("SITE_URL doit être défini pour envoyer les liens de confirmation.")
     uid = urlsafe_base64_encode(force_bytes(user.pk))
     token = email_verification_token_generator.make_token(user)
     verification_url = (
@@ -339,13 +341,15 @@ class PasswordResetRequestView(APIView):
 
         # Même réponse que l'adresse existe ou non, pour éviter l'énumération.
         if user:
-            uid = urlsafe_base64_encode(force_bytes(user.pk))
-            token = default_token_generator.make_token(user)
-            reset_url = (
-                f"{settings.SITE_URL}/mot-de-passe/reinitialiser"
-                f"?uid={uid}&token={token}"
-            )
             try:
+                if not settings.SITE_URL:
+                    raise RuntimeError("SITE_URL doit être défini pour envoyer les liens de réinitialisation.")
+                uid = urlsafe_base64_encode(force_bytes(user.pk))
+                token = default_token_generator.make_token(user)
+                reset_url = (
+                    f"{settings.SITE_URL}/mot-de-passe/reinitialiser"
+                    f"?uid={uid}&token={token}"
+                )
                 EmailService.send_template(
                     "Réinitialisation du mot de passe — Guinea Health AI",
                     "emails/password_reset.html",
