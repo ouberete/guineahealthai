@@ -23,6 +23,7 @@ export class AuthPage {
   readonly error = signal('');
   readonly success = signal('');
   readonly busy = signal(false);
+  readonly resendBusy = signal(false);
 
   get isRegister(): boolean { return this.mode === 'register'; }
 
@@ -64,4 +65,20 @@ export class AuthPage {
       },
     });
   }
+  
+  resendVerification(): void {
+    if (this.resendBusy() || !this.email().trim()) return;
+    this.resendBusy.set(true);
+    this.auth.resendVerificationEmail(this.email().trim()).subscribe({
+      next: (response) => {
+        this.resendBusy.set(false);
+        this.success.set(response.detail);
+      },
+      error: () => {
+        this.resendBusy.set(false);
+        this.error.set('Le renvoi du message a échoué. Réessayez dans quelques instants.');
+      },
+    });
+  }
+
 }
