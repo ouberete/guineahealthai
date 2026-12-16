@@ -42,7 +42,7 @@ export class AuthPage {
       next: () => {
         this.busy.set(false);
         const next = this.route.snapshot.queryParamMap.get('next');
-        this.router.navigateByUrl(next?.startsWith('/') ? next : '/assistant');
+        this.router.navigateByUrl(next === '/profil' ? next : '/assistant');
       },
       error: (err: HttpErrorResponse) => {
         this.busy.set(false);
