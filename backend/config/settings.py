@@ -64,6 +64,7 @@ REST_FRAMEWORK = {
     "DEFAULT_THROTTLE_RATES": {
         "health_ask": "30/hour",
         "auth_login": "10/hour",
+        "auth_register": "5/hour",
     },
 }
 
