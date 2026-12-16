@@ -16,7 +16,7 @@ type Message = {
 };
 
 @Component({
-  selector: 'app-root',
+  selector: 'app-chat-page',
   imports: [FormsModule, RouterLink, Sidebar, Composer],
   templateUrl: './app.html',
   styleUrl: './app.scss',
