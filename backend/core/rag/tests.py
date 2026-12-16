@@ -52,6 +52,8 @@ class GroundedAnswerTests(SimpleTestCase):
         self.passage = SimpleNamespace(
             source=self.source,
             content="Un passage documentaire vérifié.",
+            page_start=4,
+            page_end=4,
         )
         self.mock_response = Mock()
         self.mock_response.raise_for_status.return_value = None
@@ -69,7 +71,10 @@ class GroundedAnswerTests(SimpleTestCase):
 
         self.assertTrue(result["grounded"])
         self.assertEqual(result["sources"][0]["id"], "source-1")
+        self.assertEqual(result["sources"][0]["pages"], [4])
         self.assertEqual(len(result["sources"]), 1)
+        sent_context = post.call_args.kwargs["json"]["messages"][1]["content"]
+        self.assertIn("[S1] [Page 4] Un passage documentaire vérifié.", sent_context)
 
     @patch("core.rag.answer.retrieve_context")
     @patch("core.rag.answer.httpx.post")
