@@ -32,6 +32,7 @@
           <p class="field-hint">10 caractères minimum. Évitez un mot de passe déjà utilisé ailleurs.</p>
         }
         @if (error()) { <p class="form-error" role="alert">{{ error() }}</p> }
+        @if (success()) { <p class="success" role="status">{{ success() }}</p> }
         <button class="primary-button" type="submit" [disabled]="accountForm.invalid || busy()">
           {{ busy() ? 'Veuillez patienter…' : (isRegister ? 'Créer mon compte' : 'Se connecter') }}
           <span aria-hidden="true">→</span>
