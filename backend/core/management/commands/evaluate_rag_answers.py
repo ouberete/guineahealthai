@@ -78,7 +78,9 @@ class Command(BaseCommand):
 
         for case in cases:
             try:
-                result = answer_from_approved_sources(case["question"])
+                result = answer_from_approved_sources(
+                    case["question"], include_review_evidence=bool(options.get("review_template"))
+                )
             except OllamaError as exc:
                 raise CommandError(
                     f"Answer generation failed for {case['id']}: {exc}"
