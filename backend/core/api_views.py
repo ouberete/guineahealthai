@@ -127,8 +127,16 @@ class RegisterView(APIView):
         serializer = RegisterSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         user = serializer.save()
-        login(request, user)
-        return Response({"user": user_payload(user)}, status=status.HTTP_201_CREATED)
+        user.is_active = False
+        user.save(update_fields=["is_active"])
+        try:
+            send_verification_email(user)
+        except Exception:
+            logger.exception("Échec d'envoi de l'e-mail de vérification.")
+        return Response(
+            {"detail": "Votre inscription est enregistrée. Consultez votre boîte e-mail pour confirmer votre adresse avant de vous connecter."},
+            status=status.HTTP_201_CREATED,
+        )
 
 
 class LoginThrottle(AnonRateThrottle):
@@ -199,6 +207,75 @@ class PasswordChangeView(APIView):
         update_session_auth_hash(request, request.user)
         return Response({"detail": "Votre mot de passe a été modifié."})
 
+
+
+def send_verification_email(user):
+    uid = urlsafe_base64_encode(force_bytes(user.pk))
+    token = default_token_generator.make_token(user)
+    verification_url = (
+        f"{settings.SITE_URL}/email/verification?uid={uid}&token={token}"
+    )
+    return EmailService.send_template(
+        "Confirmez votre adresse e-mail — Guinea Health AI",
+        "emails/email_verification.html",
+        {"user": user, "verification_url": verification_url},
+        [user.email],
+    )
+
+
+class EmailVerificationView(APIView):
+    permission_classes = [AllowAny]
+    authentication_classes = []
+
+    @method_decorator(csrf_protect)
+    def post(self, request):
+        uid = request.data.get("uid", "")
+        token = request.data.get("token", "")
+        if not isinstance(uid, str) or not isinstance(token, str) or not uid or not token:
+            return Response({"detail": "Ce lien de confirmation est invalide ou a expiré."}, status=status.HTTP_400_BAD_REQUEST)
+        try:
+            user_id = force_str(urlsafe_base64_decode(uid))
+            user = User.objects.get(pk=user_id)
+        except (TypeError, ValueError, OverflowError, User.DoesNotExist):
+            return Response({"detail": "Ce lien de confirmation est invalide ou a expiré."}, status=status.HTTP_400_BAD_REQUEST)
+        if user.is_active:
+            return Response({"detail": "Cette adresse e-mail a déjà été confirmée."})
+        if not default_token_generator.check_token(user, token):
+            return Response({"detail": "Ce lien de confirmation est invalide ou a expiré."}, status=status.HTTP_400_BAD_REQUEST)
+        user.is_active = True
+        user.save(update_fields=["is_active"])
+        return Response({"detail": "Votre adresse e-mail est confirmée. Vous pouvez maintenant vous connecter."})
+
+
+class EmailVerificationResendSerializer(serializers.Serializer):
+    email = serializers.EmailField(max_length=150)
+
+
+class EmailVerificationResendThrottle(AnonRateThrottle):
+    scope = "auth_email_resend"
+
+
+class EmailVerificationResendView(APIView):
+    permission_classes = [AllowAny]
+    authentication_classes = []
+    throttle_classes = [EmailVerificationResendThrottle]
+
+    @method_decorator(csrf_protect)
+    def post(self, request):
+        serializer = EmailVerificationResendSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        user = User.objects.filter(
+            email__iexact=serializer.validated_data["email"].strip().lower(),
+            is_active=False,
+        ).first()
+        if user:
+            try:
+                send_verification_email(user)
+            except Exception:
+                logger.exception("Échec du renvoi de l'e-mail de vérification.")
+        return Response({
+            "detail": "Si cette adresse correspond à un compte en attente de confirmation, un nouvel e-mail vient de lui être envoyé."
+        })
 
 
 class PasswordResetRequestSerializer(serializers.Serializer):
