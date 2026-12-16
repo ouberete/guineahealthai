@@ -19,7 +19,7 @@ def _sentence_candidates(answer: str) -> list[str]:
         line = re.sub(r"^\s*(?:[-*•]+|\d+[.)])\s*", "", line).strip()
         if not line:
             continue
-        parts = re.split(r"(?<=[.!?])\s+(?=[A-ZÀ-ÖØ-Þ0-9])", line)
+        parts = re.split(r"(?<=[.!?])\s+", line)
         candidates.extend(part.strip() for part in parts if part.strip())
     return candidates
 
