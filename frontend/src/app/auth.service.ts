@@ -31,9 +31,7 @@ export class AuthService {
 
   register(data: { first_name: string; last_name: string; email: string; password: string }) {
     return this.withCsrf(() =>
-      this.http.post<AccountResponse>('/api/auth/register/', data).pipe(
-        tap((response) => this.user.set(response.user)),
-      ),
+      this.http.post<{ detail: string }>('/api/auth/register/', data),
     );
   }
 
@@ -56,6 +54,18 @@ export class AuthService {
   updateProfile(data: Partial<Pick<Account, 'first_name' | 'last_name' | 'email'>>) {
     return this.http.patch<AccountResponse>('/api/auth/me/', data).pipe(
       tap((response) => this.user.set(response.user)),
+    );
+  }
+
+  verifyEmail(data: { uid: string; token: string }) {
+    return this.withCsrf(() =>
+      this.http.post<{ detail: string }>('/api/auth/email/verify/', data),
+    );
+  }
+
+  resendVerificationEmail(email: string) {
+    return this.withCsrf(() =>
+      this.http.post<{ detail: string }>('/api/auth/email/resend/', { email }),
     );
   }
 
