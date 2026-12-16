@@ -1,6 +1,7 @@
 import { Routes } from '@angular/router';
 import { App } from './app';
 import { AuthPage } from './auth-page';
+import { PasswordResetPage } from './password-reset-page';
 import { HomePage } from './home-page';
 import { PasswordPage } from './password-page';
 import { ProfilePage } from './profile-page';
@@ -11,6 +12,8 @@ export const routes: Routes = [
   { path: 'assistant', component: App, title: 'Assistant santé — Guinea Health AI' },
   { path: 'connexion', component: AuthPage, data: { mode: 'login' }, title: 'Connexion — Guinea Health AI' },
   { path: 'inscription', component: AuthPage, data: { mode: 'register' }, title: 'Créer un compte — Guinea Health AI' },
+  { path: 'mot-de-passe/oublie', component: PasswordResetPage, title: 'Mot de passe oublié — Guinea Health AI' },
+  { path: 'mot-de-passe/reinitialiser', component: PasswordResetPage, title: 'Réinitialiser le mot de passe — Guinea Health AI' },
   { path: 'profil', component: ProfilePage, canActivate: [authGuard], title: 'Mon profil — Guinea Health AI' },
   { path: 'profil/mot-de-passe', component: PasswordPage, canActivate: [authGuard], title: 'Sécurité du compte — Guinea Health AI' },
   { path: '**', redirectTo: '' },
