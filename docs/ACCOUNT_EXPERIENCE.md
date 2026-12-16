@@ -32,7 +32,7 @@ Les échanges de l'assistant restent en mémoire dans l'onglet et ne sont pas en
 
 - Authentification Django par session, sans jeton stocké dans le navigateur.
 - Protection CSRF sur l'inscription, la connexion, la vérification d'adresse et les opérations de compte.
-- Les nouveaux comptes restent inactifs jusqu'à la confirmation de l'adresse e-mail.
+- Les nouveaux comptes ne peuvent pas ouvrir de session avant la confirmation de l'adresse e-mail.
 - Les liens de confirmation et de réinitialisation utilisent des signatures distinctes, sont signés par Django et expirent selon `PASSWORD_RESET_TIMEOUT`.
 - Cookies de session HttpOnly et SameSite=Lax.
 - Cookies Secure activés par défaut lorsque `DEBUG=False` ; variables `SESSION_COOKIE_SECURE` et `CSRF_COOKIE_SECURE` configurables.
