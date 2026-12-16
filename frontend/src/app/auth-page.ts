@@ -21,6 +21,7 @@ export class AuthPage {
   readonly email = signal('');
   readonly password = signal('');
   readonly error = signal('');
+  readonly success = signal('');
   readonly busy = signal(false);
 
   get isRegister(): boolean { return this.mode === 'register'; }
@@ -28,6 +29,7 @@ export class AuthPage {
   submit(): void {
     if (this.busy()) return;
     this.error.set('');
+    this.success.set('');
     this.busy.set(true);
     const request = this.isRegister
       ? this.auth.register({
@@ -39,8 +41,13 @@ export class AuthPage {
       : this.auth.login({ email: this.email().trim(), password: this.password() });
 
     request.subscribe({
-      next: () => {
+      next: (response) => {
         this.busy.set(false);
+        if (this.isRegister) {
+          this.success.set((response as { detail: string }).detail);
+          this.password.set('');
+          return;
+        }
         const next = this.route.snapshot.queryParamMap.get('next');
         this.router.navigateByUrl(next === '/profil' ? next : '/assistant');
       },
