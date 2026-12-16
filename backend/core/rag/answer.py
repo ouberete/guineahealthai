@@ -54,7 +54,15 @@ def answer_from_approved_sources(question: str, limit: int = 5) -> dict:
                 "reviewed_at": source.reviewed_at.isoformat() if source.reviewed_at else None,
             }
         label = source_map[key]["label"]
-        context_parts.append(f"[{label}] {passage.content}")
+        page_start = getattr(passage, "page_start", None)
+        page_end = getattr(passage, "page_end", None)
+        page_label = ""
+        if page_start is not None:
+            page_label = f"[Page {page_start}"
+            if page_end is not None and page_end != page_start:
+                page_label += f"-{page_end}"
+            page_label += "] "
+        context_parts.append(f"[{label}] {page_label}{passage.content}")
 
     context = "\n\n".join(context_parts)
     user_prompt = (
@@ -95,8 +103,23 @@ def answer_from_approved_sources(question: str, limit: int = 5) -> dict:
     for source in source_map.values():
         number = int(source["label"][1:])
         if number in cited_numbers:
+            source_passages = [
+                passage for passage in passages
+                if str(passage.source.id) == source["id"]
+            ]
+            pages = sorted({
+                page
+                for passage in source_passages
+                for page in (
+                    range(passage.page_start, passage.page_end + 1)
+                    if getattr(passage, "page_start", None) is not None
+                    and getattr(passage, "page_end", None) is not None
+                    else []
+                )
+            })
             public_sources.append({
-                key: value for key, value in source.items() if key != "label"
+                **{key: value for key, value in source.items() if key != "label"},
+                "pages": pages,
             })
 
     return {
