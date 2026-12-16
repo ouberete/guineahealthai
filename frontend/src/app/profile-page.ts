@@ -21,12 +21,21 @@ export class ProfilePage {
   readonly busy = signal(false);
 
   constructor() {
-    this.auth.refresh().subscribe((user) => {
-      if (!user) return;
-      this.firstName.set(user.first_name);
-      this.lastName.set(user.last_name);
-      this.email.set(user.email);
-    });
+    const current = this.auth.user();
+    if (current) {
+      this.firstName.set(current.first_name);
+      this.lastName.set(current.last_name);
+      this.email.set(current.email);
+    } else {
+      this.auth.refresh().subscribe((user) => this.fillProfile(user));
+    }
+  }
+
+  private fillProfile(user: import('./auth.service').Account | null): void {
+    if (!user) return;
+    this.firstName.set(user.first_name);
+    this.lastName.set(user.last_name);
+    this.email.set(user.email);
   }
 
   save(): void {
