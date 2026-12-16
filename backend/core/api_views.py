@@ -1,5 +1,10 @@
 from django.contrib.auth import authenticate, get_user_model, login, logout, update_session_auth_hash
 from django.contrib.auth.password_validation import validate_password
+from django.contrib.auth.tokens import default_token_generator
+from django.conf import settings
+from django.utils.encoding import force_bytes, force_str
+from django.utils.http import urlsafe_base64_decode, urlsafe_base64_encode
+import logging
 from django.core.exceptions import ValidationError as DjangoValidationError
 from django.db import DatabaseError
 from django.http import JsonResponse
@@ -15,6 +20,9 @@ from rest_framework.views import APIView
 from rest_framework.authentication import SessionAuthentication
 
 from core.models import SourceDocument
+from core.email_service import EmailService
+
+logger = logging.getLogger(__name__)
 from core.rag.answer import answer_from_approved_sources
 from core.rag.ollama import OllamaError
 from core.serializers import ApprovedSourceSerializer
