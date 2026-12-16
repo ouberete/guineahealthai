@@ -28,16 +28,14 @@ class ClaimReviewTests(SimpleTestCase):
         self.assertEqual(record["claim_reviews"][0]["evidence_candidates"][0]["pages"], [4])
         self.assertEqual(record["review"]["overall_status"], "pending")
 
-    def test_grounded_answer_requires_claim_level_review(self):
+    def test_grounded_answer_candidates_start_pending_and_require_reviewer(self):
         record = build_claim_review_template(
             {"id": "GIN-001", "question": "Question ?"},
             {"answer": "Réponse [S1].", "grounded": True, "sources": []},
         )
 
-        self.assertIn(
-            "grounded answers require at least one reviewed claim",
-            validate_claim_review_record(record),
-        )
+        self.assertEqual(record["claim_reviews"][0]["support_status"], "pending")
+        self.assertIn("review.reviewer is required", validate_claim_review_record(record))
 
     def test_valid_review_record_passes(self):
         record = {
@@ -77,7 +75,7 @@ class ClaimReviewTests(SimpleTestCase):
         }
 
         self.assertIn(
-            "accepted review cannot contain unsupported or contradicted claims",
+            "accepted review cannot contain pending, unsupported or contradicted claims",
             validate_claim_review_record(record),
         )
 
