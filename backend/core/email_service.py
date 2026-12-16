@@ -18,4 +18,7 @@ class EmailService:
             to=recipients,
         )
         message.attach_alternative(html_message, "text/html")
-        return message.send(fail_silently=False)
+        sent = message.send(fail_silently=False)
+        if sent != 1:
+            raise RuntimeError("Le backend e-mail n'a pas accepté le message. Vérifiez sa configuration.")
+        return sent
