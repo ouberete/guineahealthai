@@ -327,7 +327,7 @@ class AccountApiTests(TestCase):
             {"email": "personne@example.com", "password": "UnMotDePasse!2026"},
             format="json",
         )
-        self.assertEqual(login_response.status_code, 400)
+        self.assertEqual(login_response.status_code, 403)
 
     def test_email_verification_activates_account_and_token_cannot_be_reused(self):
         self.register()
@@ -342,6 +342,7 @@ class AccountApiTests(TestCase):
         self.assertEqual(response.status_code, 200)
         user.refresh_from_db()
         self.assertTrue(user.is_active)
+        self.assertIsNotNone(user.email_verification.verified_at)
         replay = self.client.post(
             "/api/auth/email/verify/",
             {"uid": uid, "token": token},
