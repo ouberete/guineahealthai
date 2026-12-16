@@ -72,6 +72,7 @@ class GroundedAnswerTests(SimpleTestCase):
         self.assertTrue(result["grounded"])
         self.assertEqual(result["sources"][0]["id"], "source-1")
         self.assertEqual(result["sources"][0]["pages"], [4])
+        self.assertNotIn("review_evidence", result)
         self.assertEqual(len(result["sources"]), 1)
         sent_context = post.call_args.kwargs["json"]["messages"][1]["content"]
         self.assertIn("[S1] [Page 4] Un passage documentaire vérifié.", sent_context)
@@ -140,3 +141,28 @@ class RetrievalRelevanceTests(SimpleTestCase):
         queryset.return_value.annotate.return_value.filter.assert_called_once()
         kwargs = queryset.return_value.annotate.return_value.filter.call_args.kwargs
         self.assertEqual(kwargs, {"distance__lte": 0.55})
+
+
+class ReviewEvidenceTests(SimpleTestCase):
+    @patch("core.rag.answer.retrieve_context")
+    @patch("core.rag.answer.httpx.post")
+    def test_review_evidence_is_opt_in_and_contains_exact_passage_pages(self, post, retrieve):
+        source = SimpleNamespace(
+            id="source-2", title="Profil OMS", organization="OMS",
+            url="https://example.org/profile", version="2025", reviewed_at=None,
+        )
+        passage = SimpleNamespace(
+            source=source, content="Extrait documentaire intégral.", page_start=2, page_end=3,
+        )
+        retrieve.return_value = [passage]
+        response = Mock()
+        response.raise_for_status.return_value = None
+        response.json.return_value = {"message": {"content": "Réponse vérifiable [S1]."}}
+        post.return_value = response
+
+        result = answer_from_approved_sources("Question ?", include_review_evidence=True)
+
+        self.assertEqual(result["review_evidence"], [{
+            "label": "S1", "source_id": "source-2", "source_title": "Profil OMS",
+            "page_start": 2, "page_end": 3, "quote": "Extrait documentaire intégral.",
+        }])
