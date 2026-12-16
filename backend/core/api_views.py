@@ -192,6 +192,104 @@ class PasswordChangeView(APIView):
         return Response({"detail": "Votre mot de passe a été modifié."})
 
 
+
+class PasswordResetRequestSerializer(serializers.Serializer):
+    email = serializers.EmailField(max_length=150)
+
+
+class PasswordResetConfirmSerializer(serializers.Serializer):
+    uid = serializers.CharField()
+    token = serializers.CharField()
+    new_password = serializers.CharField(write_only=True, trim_whitespace=False, min_length=8)
+
+    def validate_new_password(self, value):
+        try:
+            validate_password(value)
+        except DjangoValidationError as exc:
+            raise serializers.ValidationError(list(exc.messages)) from exc
+        return value
+
+
+class PasswordResetRequestThrottle(AnonRateThrottle):
+    scope = "auth_password_reset"
+
+
+class PasswordResetRequestView(APIView):
+    permission_classes = [AllowAny]
+    authentication_classes = []
+    throttle_classes = [PasswordResetRequestThrottle]
+
+    @method_decorator(csrf_protect)
+    def post(self, request):
+        serializer = PasswordResetRequestSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        email = serializer.validated_data["email"].strip().lower()
+        user = User.objects.filter(email__iexact=email, is_active=True).first()
+
+        # Même réponse que l'adresse existe ou non, pour éviter l'énumération.
+        if user:
+            uid = urlsafe_base64_encode(force_bytes(user.pk))
+            token = default_token_generator.make_token(user)
+            reset_url = (
+                f"{settings.SITE_URL}/mot-de-passe/reinitialiser"
+                f"?uid={uid}&token={token}"
+            )
+            try:
+                EmailService.send_template(
+                    "Réinitialisation du mot de passe — Guinea Health AI",
+                    "emails/password_reset.html",
+                    {"user": user, "reset_url": reset_url},
+                    [user.email],
+                )
+            except Exception:
+                logger.exception("Échec d'envoi de l'e-mail de réinitialisation.")
+                return Response(
+                    {"detail": "L'envoi de l'e-mail est momentanément indisponible. Réessayez plus tard."},
+                    status=status.HTTP_503_SERVICE_UNAVAILABLE,
+                )
+
+        return Response({
+            "detail": "Si un compte actif correspond à cette adresse, un lien de réinitialisation vient de lui être envoyé."
+        })
+
+
+class PasswordResetConfirmView(APIView):
+    permission_classes = [AllowAny]
+    authentication_classes = []
+
+    @method_decorator(csrf_protect)
+    def post(self, request):
+        serializer = PasswordResetConfirmSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        try:
+            user_id = force_str(urlsafe_base64_decode(serializer.validated_data["uid"]))
+            user = User.objects.get(pk=user_id, is_active=True)
+        except (TypeError, ValueError, OverflowError, User.DoesNotExist):
+            return Response(
+                {"detail": "Ce lien de réinitialisation est invalide ou a expiré."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        token = serializer.validated_data["token"]
+        if not default_token_generator.check_token(user, token):
+            return Response(
+                {"detail": "Ce lien de réinitialisation est invalide ou a expiré."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        try:
+            validate_password(serializer.validated_data["new_password"], user=user)
+        except DjangoValidationError as exc:
+            return Response(
+                {"new_password": list(exc.messages)},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        user.set_password(serializer.validated_data["new_password"])
+        user.save(update_fields=["password"])
+        return Response({"detail": "Votre mot de passe a été réinitialisé. Vous pouvez maintenant vous connecter."})
+
+
 class AskQuestionSerializer(serializers.Serializer):
     question = serializers.CharField(
         max_length=2000,
