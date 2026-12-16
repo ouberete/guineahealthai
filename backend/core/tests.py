@@ -15,7 +15,7 @@ from rest_framework.test import APIClient
 
 from core.api_views import email_verification_token_generator
 from core.admin import SourceDocumentAdmin
-from core.models import SourceChunk, SourceDocument, SourceReviewEvent
+from core.models import EmailVerification, SourceChunk, SourceDocument, SourceReviewEvent
 from django.core.management import call_command
 from django.core.management.base import CommandError
 from django.test import override_settings
@@ -309,7 +309,7 @@ class AccountApiTests(TestCase):
         self.assertEqual(login_response.status_code, 200)
         return user
 
-    def test_registration_creates_inactive_account_and_sends_verification_email(self):
+    def test_registration_creates_unverified_account_and_sends_verification_email(self):
         response = self.register()
         self.assertEqual(response.status_code, 201)
         self.assertIn("confirmer votre adresse", response.data["detail"])
@@ -369,6 +369,26 @@ class AccountApiTests(TestCase):
         self.assertEqual(response.status_code, 400)
         user.refresh_from_db()
         self.assertTrue(user.is_active)
+        self.assertIsNone(user.email_verification.verified_at)
+
+    def test_email_verification_does_not_reactivate_a_disabled_account(self):
+        user = self.user_model.objects.create_user(
+            username="disabled@example.com",
+            email="disabled@example.com",
+            password="UnMotDePasse!2026",
+            is_active=False,
+        )
+        EmailVerification.objects.create(user=user)
+        uid = urlsafe_base64_encode(force_bytes(user.pk))
+        token = email_verification_token_generator.make_token(user)
+        response = self.client.post(
+            "/api/auth/email/verify/",
+            {"uid": uid, "token": token},
+            format="json",
+        )
+        self.assertEqual(response.status_code, 400)
+        user.refresh_from_db()
+        self.assertFalse(user.is_active)
         self.assertIsNone(user.email_verification.verified_at)
 
     def test_resend_verification_uses_generic_response(self):
