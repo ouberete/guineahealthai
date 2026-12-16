@@ -314,7 +314,8 @@ class AccountApiTests(TestCase):
         self.assertEqual(response.status_code, 201)
         self.assertIn("confirmer votre adresse", response.data["detail"])
         user = self.user_model.objects.get(email="personne@example.com")
-        self.assertFalse(user.is_active)
+        self.assertTrue(user.is_active)
+        self.assertIsNone(user.email_verification.verified_at)
         self.assertEqual(len(mail.outbox), 1)
         self.assertIn(
             "https://app.example.org/email/verification",
@@ -366,7 +367,8 @@ class AccountApiTests(TestCase):
         )
         self.assertEqual(response.status_code, 400)
         user.refresh_from_db()
-        self.assertFalse(user.is_active)
+        self.assertTrue(user.is_active)
+        self.assertIsNone(user.email_verification.verified_at)
 
     def test_resend_verification_uses_generic_response(self):
         self.register()
