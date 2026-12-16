@@ -32,7 +32,14 @@
           <p class="field-hint">10 caractères minimum. Évitez un mot de passe déjà utilisé ailleurs.</p>
         }
         @if (error()) { <p class="form-error" role="alert">{{ error() }}</p> }
-        @if (success()) { <p class="success" role="status">{{ success() }}</p> }
+        @if (success()) {
+          <p class="success" role="status">{{ success() }}</p>
+          @if (isRegister) {
+            <button class="secondary-button" type="button" (click)="resendVerification()" [disabled]="resendBusy()">
+              {{ resendBusy() ? 'Envoi en cours…' : 'Renvoyer l’e-mail de confirmation' }}
+            </button>
+          }
+        }
         <button class="primary-button" type="submit" [disabled]="accountForm.invalid || busy()">
           {{ busy() ? 'Veuillez patienter…' : (isRegister ? 'Créer mon compte' : 'Se connecter') }}
           <span aria-hidden="true">→</span>
