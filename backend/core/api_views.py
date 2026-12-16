@@ -3,7 +3,7 @@ import logging
 from django.conf import settings
 from django.contrib.auth import authenticate, get_user_model, login, logout, update_session_auth_hash
 from django.contrib.auth.password_validation import validate_password
-from django.contrib.auth.tokens import default_token_generator
+from django.contrib.auth.tokens import PasswordResetTokenGenerator, default_token_generator
 from django.core.exceptions import ValidationError as DjangoValidationError
 from django.db import DatabaseError
 from django.http import JsonResponse
@@ -28,6 +28,12 @@ from core.serializers import ApprovedSourceSerializer
 
 logger = logging.getLogger(__name__)
 
+
+class EmailVerificationTokenGenerator(PasswordResetTokenGenerator):
+    key_salt = "core.EmailVerificationTokenGenerator"
+
+
+email_verification_token_generator = EmailVerificationTokenGenerator()
 User = get_user_model()
 
 
@@ -211,7 +217,7 @@ class PasswordChangeView(APIView):
 
 def send_verification_email(user):
     uid = urlsafe_base64_encode(force_bytes(user.pk))
-    token = default_token_generator.make_token(user)
+    token = email_verification_token_generator.make_token(user)
     verification_url = (
         f"{settings.SITE_URL}/email/verification?uid={uid}&token={token}"
     )
