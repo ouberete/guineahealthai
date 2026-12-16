@@ -39,6 +39,7 @@ export class ProfilePage {
   }
 
   save(): void {
+    if (this.busy()) return;
     this.busy.set(true);
     this.message.set('');
     this.error.set('');
