@@ -70,7 +70,7 @@ class RegisterSerializer(serializers.Serializer):
 class ProfileSerializer(serializers.Serializer):
     first_name = serializers.CharField(max_length=150, trim_whitespace=True)
     last_name = serializers.CharField(max_length=150, trim_whitespace=True)
-    email = serializers.EmailField()
+    email = serializers.EmailField(max_length=150)
 
     def validate_email(self, value):
         value = User.objects.normalize_email(value).lower()
@@ -104,8 +104,13 @@ class PasswordChangeSerializer(serializers.Serializer):
         return value
 
 
+class RegisterThrottle(AnonRateThrottle):
+    scope = "auth_register"
+
+
 class RegisterView(APIView):
     permission_classes = [AllowAny]
+    throttle_classes = [RegisterThrottle]
     authentication_classes = []
 
     @method_decorator(csrf_protect)
