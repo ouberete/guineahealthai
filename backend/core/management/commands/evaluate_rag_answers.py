@@ -20,7 +20,7 @@ class Command(BaseCommand):
         parser.add_argument("--dataset", default=str(DEFAULT_DATASET))
         parser.add_argument(
             "--review-template",
-            help="Write generated answers and source metadata as JSONL for expert claim review.",
+            help="Export sentence candidates and retrieved source excerpts as JSONL for expert review.",
         )
 
     def _load_cases(self, dataset_path):
