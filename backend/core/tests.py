@@ -321,6 +321,8 @@ class AccountApiTests(TestCase):
             "https://app.example.org/email/verification",
             mail.outbox[0].alternatives[0][0],
         )
+        self.assertIn("&token=", mail.outbox[0].body)
+        self.assertNotIn("&amp;token=", mail.outbox[0].body)
         self.assertEqual(self.client.get("/api/auth/me/").status_code, 403)
         login_response = self.client.post(
             "/api/auth/login/",
@@ -478,6 +480,8 @@ class AccountApiTests(TestCase):
             "https://app.example.org/mot-de-passe/reinitialiser",
             mail.outbox[0].alternatives[0][0],
         )
+        self.assertIn("&token=", mail.outbox[0].body)
+        self.assertNotIn("&amp;token=", mail.outbox[0].body)
         unknown = self.client.post(
             "/api/auth/password/reset/",
             {"email": "inconnu@example.com"},
