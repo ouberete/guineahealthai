@@ -342,3 +342,26 @@ class AccountApiTests(TestCase):
             format="json",
         )
         self.assertEqual(response.status_code, 403)
+
+
+class AccountCsrfTests(TestCase):
+    def test_registration_requires_csrf_token(self):
+        client = APIClient(enforce_csrf_checks=True)
+        response = client.post(
+            "/api/auth/register/",
+            {
+                "first_name": "Aminata",
+                "last_name": "Diallo",
+                "email": "csrf@example.com",
+                "password": "UnMotDePasse!2026",
+            },
+            format="json",
+        )
+        self.assertEqual(response.status_code, 403)
+
+    def test_csrf_endpoint_sets_cookie_for_account_forms(self):
+        client = APIClient(enforce_csrf_checks=True)
+        response = client.get("/api/auth/csrf/")
+        self.assertEqual(response.status_code, 200)
+        self.assertIn("csrftoken", response.cookies)
+        self.assertTrue(response.json()["csrfToken"])
