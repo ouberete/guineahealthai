@@ -58,8 +58,12 @@ DATABASES = {"default": {
 }}
 
 REST_FRAMEWORK = {
+    "DEFAULT_AUTHENTICATION_CLASSES": [
+        "rest_framework.authentication.SessionAuthentication",
+    ],
     "DEFAULT_THROTTLE_RATES": {
         "health_ask": "30/hour",
+        "auth_login": "10/hour",
     },
 }
 
