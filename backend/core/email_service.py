@@ -1,3 +1,5 @@
+from html import unescape
+
 from django.conf import settings
 from django.core.mail import EmailMultiAlternatives
 from django.template.loader import render_to_string
@@ -10,7 +12,7 @@ class EmailService:
     @staticmethod
     def send_template(subject, template_name, context, recipients):
         html_message = render_to_string(template_name, context)
-        plain_message = strip_tags(html_message)
+        plain_message = unescape(strip_tags(html_message))
         message = EmailMultiAlternatives(
             subject=subject,
             body=plain_message,
