@@ -32,40 +32,49 @@ export class AuthPage {
     this.error.set('');
     this.success.set('');
     this.busy.set(true);
-    const request = this.isRegister
-      ? this.auth.register({
-          first_name: this.firstName().trim(),
-          last_name: this.lastName().trim(),
-          email: this.email().trim(),
-          password: this.password(),
-        })
-      : this.auth.login({ email: this.email().trim(), password: this.password() });
 
-    request.subscribe({
-      next: (response) => {
-        this.busy.set(false);
-        if (this.isRegister) {
-          this.success.set((response as { detail: string }).detail);
+    if (this.isRegister) {
+      this.auth.register({
+        first_name: this.firstName().trim(),
+        last_name: this.lastName().trim(),
+        email: this.email().trim(),
+        password: this.password(),
+      }).subscribe({
+        next: (response) => {
+          this.busy.set(false);
+          this.success.set(response.detail);
           this.password.set('');
-          return;
-        }
+        },
+        error: (err: HttpErrorResponse) => this.handleSubmitError(err),
+      });
+      return;
+    }
+
+    this.auth.login({
+      email: this.email().trim(),
+      password: this.password(),
+    }).subscribe({
+      next: () => {
+        this.busy.set(false);
         const next = this.route.snapshot.queryParamMap.get('next');
         this.router.navigateByUrl(next === '/profil' ? next : '/assistant');
       },
-      error: (err: HttpErrorResponse) => {
-        this.busy.set(false);
-        const detail = err.error?.detail;
-        const fields = err.error && typeof err.error === 'object'
-          ? Object.values(err.error).flat().filter((value) => typeof value === 'string')
-          : [];
-        this.error.set(
-          (typeof detail === 'string' ? detail : fields[0] as string) ||
-          'Une erreur est survenue. Vérifiez les informations saisies puis réessayez.',
-        );
-      },
+      error: (err: HttpErrorResponse) => this.handleSubmitError(err),
     });
   }
-  
+
+  private handleSubmitError(err: HttpErrorResponse): void {
+    this.busy.set(false);
+    const detail = err.error?.detail;
+    const fields = err.error && typeof err.error === 'object'
+      ? Object.values(err.error).flat().filter((value) => typeof value === 'string')
+      : [];
+    this.error.set(
+      (typeof detail === 'string' ? detail : fields[0] as string) ||
+      'Une erreur est survenue. Vérifiez les informations saisies puis réessayez.',
+    );
+  }
+
   resendVerification(): void {
     if (this.resendBusy() || !this.email().trim()) return;
     this.error.set('');
@@ -81,5 +90,4 @@ export class AuthPage {
       },
     });
   }
-
 }
