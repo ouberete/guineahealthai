@@ -32,7 +32,9 @@ def _unverified_answer() -> dict:
     }
 
 
-def answer_from_approved_sources(question: str, limit: int = 5) -> dict:
+def answer_from_approved_sources(
+    question: str, limit: int = 5, include_review_evidence: bool = False
+) -> dict:
     passages = retrieve_context(question, limit=limit)
     if not passages:
         return _unverified_answer()
@@ -122,8 +124,23 @@ def answer_from_approved_sources(question: str, limit: int = 5) -> dict:
                 "pages": pages,
             })
 
-    return {
+    result = {
         "answer": answer,
         "sources": public_sources,
         "grounded": True,
     }
+    if include_review_evidence:
+        result["review_evidence"] = [
+            {
+                "label": source_map[str(passage.source.id)]["label"],
+                "source_id": str(passage.source.id),
+                "source_title": passage.source.title,
+                "page_start": getattr(passage, "page_start", None),
+                "page_end": getattr(passage, "page_end", None),
+                "quote": passage.content,
+            }
+            for passage in passages
+            if str(passage.source.id) in source_map
+            and int(source_map[str(passage.source.id)]["label"][1:]) in cited_numbers
+        ]
+    return result
