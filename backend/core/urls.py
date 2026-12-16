@@ -1,10 +1,25 @@
 from django.urls import path
 
-from .api_views import ApprovedSourceListView, AskQuestionView
+from .api_views import (
+    ApprovedSourceListView,
+    AskQuestionView,
+    LoginView,
+    LogoutView,
+    PasswordChangeView,
+    ProfileView,
+    RegisterView,
+    csrf_token,
+)
 from .views import health
 
 urlpatterns = [
     path("health/", health, name="health"),
+    path("auth/csrf/", csrf_token, name="auth-csrf"),
+    path("auth/register/", RegisterView.as_view(), name="auth-register"),
+    path("auth/login/", LoginView.as_view(), name="auth-login"),
+    path("auth/logout/", LogoutView.as_view(), name="auth-logout"),
+    path("auth/me/", ProfileView.as_view(), name="auth-profile"),
+    path("auth/password/", PasswordChangeView.as_view(), name="auth-password-change"),
     path("sources/", ApprovedSourceListView.as_view(), name="approved-sources"),
     path("ask/", AskQuestionView.as_view(), name="ask-question"),
 ]
