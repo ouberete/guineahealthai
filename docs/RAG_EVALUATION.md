@@ -45,10 +45,11 @@ Cette commande appelle le modèle de génération et mesure l'accord sur le cara
 
 ### Export d'une grille de revue humaine, affirmation par affirmation
 
-Pour produire un fichier JSONL contenant chaque question, la réponse générée et les métadonnées des sources citées :
+Pour produire un fichier JSONL contenant chaque question, la réponse générée, les phrases candidates et les extraits réellement récupérés : Le fichier est créé dans le conteneur backend ; la seconde commande le copie vers le répertoire courant de ton Mac.
 
 ```bash
 docker compose exec backend python manage.py evaluate_rag_answers --review-template /tmp/rag-claim-review.jsonl
+docker compose cp backend:/tmp/rag-claim-review.jsonl ./rag-claim-review.jsonl
 ```
 
 Le fichier est un support de revue, pas une validation automatique. La segmentation en phrases est heuristique : le relecteur doit fusionner, scinder ou supprimer les candidats qui ne correspondent pas à des affirmations distinctes. Il contient désormais des phrases candidates (sans prétendre détecter parfaitement les affirmations médicales) et, pour chaque citation, les passages exacts récupérés avec leurs pages. Les passages sont des pistes de vérification : le relecteur doit confirmer qu'ils soutiennent réellement la phrase. Pour chaque affirmation médicale importante, le relecteur complète l'objet correspondant dans `claim_reviews` avec :
@@ -58,7 +59,7 @@ Le fichier est un support de revue, pas une validation automatique. La segmentat
 - `evidence_quote` : extrait exact choisi par le relecteur dans les passages candidats ou dans le PDF original ;
 - `evidence_candidates` : extraits récupérés automatiquement, fournis comme pistes et jamais comme preuve de soutien ;
 - `source_title` et `pages` : document et pages physiques à vérifier ;
-- `support_status` : `supported`, `partially_supported`, `unsupported`, `contradicted` ou `not_applicable` ;
+- `support_status` : `pending` (valeur initiale), `supported`, `partially_supported`, `unsupported`, `contradicted` ou `not_applicable` ;
 - `reviewer` et `reviewed_at` : identité professionnelle et date de la revue.
 
 Le bloc `review` doit également contenir le relecteur, la date et un statut global (`pending`, `accepted`, `needs_revision`, `rejected`). Une revue acceptée ne peut pas contenir d'affirmation en attente, non étayée ou contredite. Les affirmations partielles doivent être corrigées ou explicitement nuancées avant acceptation.
