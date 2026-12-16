@@ -13,6 +13,7 @@ from django.contrib.messages.storage.fallback import FallbackStorage
 from django.test import RequestFactory, TestCase
 from rest_framework.test import APIClient
 
+from core.api_views import email_verification_token_generator
 from core.admin import SourceDocumentAdmin
 from core.models import SourceChunk, SourceDocument, SourceReviewEvent
 from django.core.management import call_command
@@ -293,7 +294,7 @@ class AccountApiTests(TestCase):
         self.assertEqual(response.status_code, 201)
         user = self.user_model.objects.get(email=email)
         uid = urlsafe_base64_encode(force_bytes(user.pk))
-        token = default_token_generator.make_token(user)
+        token = email_verification_token_generator.make_token(user)
         verified = self.client.post(
             "/api/auth/email/verify/",
             {"uid": uid, "token": token},
@@ -325,7 +326,7 @@ class AccountApiTests(TestCase):
         self.register()
         user = self.user_model.objects.get(email="personne@example.com")
         uid = urlsafe_base64_encode(force_bytes(user.pk))
-        token = default_token_generator.make_token(user)
+        token = email_verification_token_generator.make_token(user)
         response = self.client.post(
             "/api/auth/email/verify/",
             {"uid": uid, "token": token},
@@ -341,6 +342,12 @@ class AccountApiTests(TestCase):
         )
         self.assertEqual(replay.status_code, 200)
         self.assertIn("déjà été confirmée", replay.data["detail"])
+        reset_attempt = self.client.post(
+            "/api/auth/password/reset/confirm/",
+            {"uid": uid, "token": token, "new_password": "AutreMotDePasse!2026"},
+            format="json",
+        )
+        self.assertEqual(reset_attempt.status_code, 400)
 
     def test_email_verification_rejects_invalid_token(self):
         self.register()
