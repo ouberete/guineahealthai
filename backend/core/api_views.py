@@ -244,7 +244,7 @@ class EmailVerificationView(APIView):
             user = User.objects.get(pk=user_id)
         except (TypeError, ValueError, OverflowError, User.DoesNotExist):
             return Response({"detail": "Ce lien de confirmation est invalide ou a expiré."}, status=status.HTTP_400_BAD_REQUEST)
-        if not default_token_generator.check_token(user, token):
+        if not email_verification_token_generator.check_token(user, token):
             return Response({"detail": "Ce lien de confirmation est invalide ou a expiré."}, status=status.HTTP_400_BAD_REQUEST)
         if user.is_active:
             return Response({"detail": "Cette adresse e-mail a déjà été confirmée."})
