@@ -19,7 +19,7 @@
             <label>Prénom<input name="firstName" [ngModel]="firstName()" (ngModelChange)="firstName.set($event)" required /></label>
             <label>Nom<input name="lastName" [ngModel]="lastName()" (ngModelChange)="lastName.set($event)" required /></label>
           </div>
-          <label>Adresse e-mail<input type="email" name="email" [ngModel]="email()" (ngModelChange)="email.set($event)" required /></label>
+          <label>Adresse e-mail<input type="email" name="email" [ngModel]="email()" readonly required /><span class="field-hint">La modification de l’adresse nécessitera une confirmation par e-mail.</span></label>
           @if (message()) { <p class="success" role="status">{{ message() }}</p> }
           @if (error()) { <p class="error" role="alert">{{ error() }}</p> }
           <button class="primary-button" type="submit" [disabled]="profileForm.invalid || busy()">{{ busy() ? 'Enregistrement…' : 'Enregistrer les modifications' }}</button>
