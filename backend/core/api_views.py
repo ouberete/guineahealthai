@@ -89,9 +89,10 @@ class ProfileSerializer(serializers.Serializer):
 
     def validate_email(self, value):
         value = User.objects.normalize_email(value).lower()
-        exists = User.objects.filter(email__iexact=value).exclude(pk=self.instance.pk).exists()
-        if exists:
-            raise serializers.ValidationError("Cette adresse e-mail est déjà utilisée.")
+        if value != self.instance.email.lower():
+            raise serializers.ValidationError(
+                "La modification de l'adresse e-mail nécessite une confirmation dédiée."
+            )
         return value
 
     def update(self, instance, validated_data):
