@@ -262,3 +262,83 @@ class PdfImportCommandTests(TestCase):
                 organization="Organisation de test",
             )
         self.assertEqual(SourceDocument.objects.count(), 0)
+
+
+class AccountApiTests(TestCase):
+    def setUp(self):
+        self.client = APIClient()
+        self.user_model = get_user_model()
+
+    def register(self, email="personne@example.com", password="UnMotDePasse!2026"):
+        return self.client.post(
+            "/api/auth/register/",
+            {
+                "first_name": "Aminata",
+                "last_name": "Diallo",
+                "email": email,
+                "password": password,
+            },
+            format="json",
+        )
+
+    def test_registration_creates_account_and_starts_session(self):
+        response = self.register()
+        self.assertEqual(response.status_code, 201)
+        self.assertEqual(response.data["user"]["email"], "personne@example.com")
+        self.assertTrue(self.user_model.objects.filter(email="personne@example.com").exists())
+        profile = self.client.get("/api/auth/me/")
+        self.assertEqual(profile.status_code, 200)
+        self.assertEqual(profile.data["user"]["first_name"], "Aminata")
+
+    def test_registration_rejects_duplicate_email(self):
+        self.register()
+        response = self.register()
+        self.assertEqual(response.status_code, 400)
+
+    def test_login_and_logout(self):
+        self.user_model.objects.create_user(
+            username="personne@example.com",
+            email="personne@example.com",
+            password="UnMotDePasse!2026",
+        )
+        response = self.client.post(
+            "/api/auth/login/",
+            {"email": "personne@example.com", "password": "UnMotDePasse!2026"},
+            format="json",
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(self.client.get("/api/auth/me/").status_code, 200)
+        self.assertEqual(self.client.post("/api/auth/logout/").status_code, 204)
+        self.assertEqual(self.client.get("/api/auth/me/").status_code, 403)
+
+    def test_profile_can_be_updated(self):
+        self.register()
+        response = self.client.patch(
+            "/api/auth/me/",
+            {"first_name": "Mariama", "last_name": "Bah", "email": "mariama@example.com"},
+            format="json",
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.data["user"]["first_name"], "Mariama")
+        self.assertEqual(response.data["user"]["email"], "mariama@example.com")
+
+    def test_password_change_checks_current_password_and_preserves_session(self):
+        self.register()
+        response = self.client.post(
+            "/api/auth/password/",
+            {"current_password": "UnMotDePasse!2026", "new_password": "NouveauMotDePasse!2026"},
+            format="json",
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(self.client.get("/api/auth/me/").status_code, 200)
+        user = self.user_model.objects.get(email="personne@example.com")
+        self.assertTrue(user.check_password("NouveauMotDePasse!2026"))
+
+    def test_profile_and_password_require_authentication(self):
+        self.assertEqual(self.client.get("/api/auth/me/").status_code, 403)
+        response = self.client.post(
+            "/api/auth/password/",
+            {"current_password": "anything", "new_password": "NewPassword!2026"},
+            format="json",
+        )
+        self.assertEqual(response.status_code, 403)
