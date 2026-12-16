@@ -4,7 +4,7 @@ from unittest.mock import Mock, patch
 from django.test import SimpleTestCase
 
 from core.rag.answer import NO_SOURCE_ANSWER, answer_from_approved_sources
-from core.rag.chunking import split_text
+from core.rag.chunking import split_text, split_text_with_pages
 
 
 class ChunkingTests(SimpleTestCase):
@@ -19,6 +19,24 @@ class ChunkingTests(SimpleTestCase):
         chunks = split_text(text, chunk_size=1000, overlap=100)
         self.assertGreaterEqual(len(chunks), 2)
         self.assertTrue(all(len(chunk) <= 1000 for chunk in chunks))
+
+    def test_pdf_page_markers_are_preserved_as_chunk_metadata(self):
+        text = "[Page 1]\n" + ("A" * 1500) + "\n[Page 2]\n" + ("B" * 1500)
+        chunks = split_text_with_pages(text, chunk_size=1000, overlap=100)
+        self.assertTrue(chunks)
+        self.assertEqual({start for _, start, _ in chunks}, {1, 2})
+        self.assertTrue(all(start == end for _, start, end in chunks))
+        self.assertTrue(all(len(content) <= 1000 for content, _, _ in chunks))
+
+    def test_plain_text_chunks_have_no_page_metadata(self):
+        self.assertEqual(split_text_with_pages("Plain text."), [("Plain text.", None, None)])
+
+    def test_repeated_page_markers_are_handled_independently(self):
+        text = "[Page 1]\nFirst page.\n[Page 2]\nSecond page."
+        self.assertEqual(
+            split_text_with_pages(text),
+            [("First page.", 1, 1), ("Second page.", 2, 2)],
+        )
 
 
 class GroundedAnswerTests(SimpleTestCase):
