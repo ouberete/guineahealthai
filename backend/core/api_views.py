@@ -250,11 +250,8 @@ class PasswordResetRequestView(APIView):
                     [user.email],
                 )
             except Exception:
+                # Ne pas révéler si l'adresse correspond à un compte existant.
                 logger.exception("Échec d'envoi de l'e-mail de réinitialisation.")
-                return Response(
-                    {"detail": "L'envoi de l'e-mail est momentanément indisponible. Réessayez plus tard."},
-                    status=status.HTTP_503_SERVICE_UNAVAILABLE,
-                )
 
         return Response({
             "detail": "Si un compte actif correspond à cette adresse, un lien de réinitialisation vient de lui être envoyé."
