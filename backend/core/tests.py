@@ -272,6 +272,7 @@ class PdfImportCommandTests(TestCase):
 @patch("core.api_views.RegisterThrottle.allow_request", lambda self, request, view: True)
 class AccountApiTests(TestCase):
     def setUp(self):
+        mail.outbox = []
         self.client = APIClient()
         self.user_model = get_user_model()
 
