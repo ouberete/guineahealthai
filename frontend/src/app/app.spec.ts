@@ -101,6 +101,7 @@ describe('App', () => {
       conversations: () => Array<{ id: number; title: string }>;
     };
     const http = TestBed.inject(HttpTestingController);
+    http.expectOne('/api/auth/csrf/').flush({ csrfToken: 'test-token' });
     http.expectOne('/api/auth/me/').flush({ user: null });
 
     app.draft.set('Comment prévenir le paludisme ?');
