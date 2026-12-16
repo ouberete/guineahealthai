@@ -365,3 +365,20 @@ class AccountCsrfTests(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertIn("csrftoken", response.cookies)
         self.assertTrue(response.json()["csrfToken"])
+
+    def test_registration_succeeds_with_csrf_token(self):
+        client = APIClient(enforce_csrf_checks=True)
+        csrf_response = client.get("/api/auth/csrf/")
+        token = csrf_response.json()["csrfToken"]
+        response = client.post(
+            "/api/auth/register/",
+            {
+                "first_name": "Aminata",
+                "last_name": "Diallo",
+                "email": "csrf-valid@example.com",
+                "password": "UnMotDePasse!2026",
+            },
+            format="json",
+            HTTP_X_CSRFTOKEN=token,
+        )
+        self.assertEqual(response.status_code, 201)
