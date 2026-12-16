@@ -40,7 +40,7 @@ def csrf_token(request):
 class RegisterSerializer(serializers.Serializer):
     first_name = serializers.CharField(max_length=150, trim_whitespace=True)
     last_name = serializers.CharField(max_length=150, trim_whitespace=True)
-    email = serializers.EmailField()
+    email = serializers.EmailField(max_length=150)
     password = serializers.CharField(write_only=True, trim_whitespace=False, min_length=8)
 
     def validate_email(self, value):
