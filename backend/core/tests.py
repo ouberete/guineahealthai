@@ -335,6 +335,75 @@ class AccountApiTests(TestCase):
         user = self.user_model.objects.get(email="personne@example.com")
         self.assertTrue(user.check_password("NouveauMotDePasse!2026"))
 
+    @override_settings(EMAIL_BACKEND="django.core.mail.backends.locmem.EmailBackend", SITE_URL="https://app.example.org")
+    def test_password_reset_request_sends_email_without_disclosing_unknown_addresses(self):
+        self.user_model.objects.create_user(
+            username="reset@example.com",
+            email="reset@example.com",
+            password="UnMotDePasse!2026",
+        )
+        response = self.client.post(
+            "/api/auth/password/reset/",
+            {"email": "reset@example.com"},
+            format="json",
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(len(mail.outbox), 1)
+        self.assertIn("https://app.example.org/mot-de-passe/reinitialiser", mail.outbox[0].body)
+        unknown = self.client.post(
+            "/api/auth/password/reset/",
+            {"email": "inconnu@example.com"},
+            format="json",
+        )
+        self.assertEqual(unknown.status_code, 200)
+        self.assertEqual(response.data, unknown.data)
+        self.assertEqual(len(mail.outbox), 1)
+
+    def test_password_reset_confirm_changes_password_and_invalidates_token(self):
+        user = self.user_model.objects.create_user(
+            username="reset@example.com",
+            email="reset@example.com",
+            password="UnMotDePasse!2026",
+        )
+        uid = urlsafe_base64_encode(force_bytes(user.pk))
+        token = default_token_generator.make_token(user)
+        response = self.client.post(
+            "/api/auth/password/reset/confirm/",
+            {
+                "uid": uid,
+                "token": token,
+                "new_password": "MotDePasseRenouvele!2026",
+            },
+            format="json",
+        )
+        self.assertEqual(response.status_code, 200)
+        user.refresh_from_db()
+        self.assertTrue(user.check_password("MotDePasseRenouvele!2026"))
+        replay = self.client.post(
+            "/api/auth/password/reset/confirm/",
+            {
+                "uid": uid,
+                "token": token,
+                "new_password": "EncoreUnMotDePasse!2026",
+            },
+            format="json",
+        )
+        self.assertEqual(replay.status_code, 400)
+
+    def test_password_reset_confirm_rejects_invalid_token(self):
+        user = self.user_model.objects.create_user(
+            username="reset@example.com",
+            email="reset@example.com",
+            password="UnMotDePasse!2026",
+        )
+        uid = urlsafe_base64_encode(force_bytes(user.pk))
+        response = self.client.post(
+            "/api/auth/password/reset/confirm/",
+            {"uid": uid, "token": "invalid-token", "new_password": "NouveauMotDePasse!2026"},
+            format="json",
+        )
+        self.assertEqual(response.status_code, 400)
+
     def test_profile_and_password_require_authentication(self):
         self.assertEqual(self.client.get("/api/auth/me/").status_code, 403)
         response = self.client.post(
