@@ -20,7 +20,8 @@ export class AuthService {
 
   refresh(): Observable<Account | null> {
     this.loading.set(true);
-    return this.http.get<AccountResponse>('/api/auth/me/').pipe(
+    return this.http.get<{ csrfToken: string }>('/api/auth/csrf/').pipe(
+      switchMap(() => this.http.get<AccountResponse>('/api/auth/me/')),
       map((response) => response.user),
       catchError(() => of(null)),
       tap((user) => this.user.set(user)),
