@@ -166,7 +166,7 @@ class LoginView(APIView):
         user = authenticate(request, username=email, password=password)
         if user is None:
             return Response(
-                {"detail": "Adresse e-mail ou mot de passe incorrect."},
+                {"detail": "Adresse e-mail ou mot de passe incorrect. Si vous venez de créer votre compte, pensez à confirmer votre adresse e-mail."},
                 status=status.HTTP_400_BAD_REQUEST,
             )
         if not user.is_active:
