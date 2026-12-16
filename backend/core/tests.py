@@ -5,6 +5,10 @@ from unittest.mock import patch
 from django.contrib import admin
 from django.contrib.auth import get_user_model
 from django.contrib.auth.models import Permission
+from django.contrib.auth.tokens import default_token_generator
+from django.core import mail
+from django.utils.encoding import force_bytes
+from django.utils.http import urlsafe_base64_encode
 from django.contrib.messages.storage.fallback import FallbackStorage
 from django.test import RequestFactory, TestCase
 from rest_framework.test import APIClient
@@ -349,7 +353,7 @@ class AccountApiTests(TestCase):
         )
         self.assertEqual(response.status_code, 200)
         self.assertEqual(len(mail.outbox), 1)
-        self.assertIn("https://app.example.org/mot-de-passe/reinitialiser", mail.outbox[0].body)
+        self.assertIn("https://app.example.org/mot-de-passe/reinitialiser", mail.outbox[0].alternatives[0][0])
         unknown = self.client.post(
             "/api/auth/password/reset/",
             {"email": "inconnu@example.com"},
