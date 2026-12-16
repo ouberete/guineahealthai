@@ -66,6 +66,7 @@ REST_FRAMEWORK = {
         "auth_login": "10/hour",
         "auth_register": "5/hour",
         "auth_password_reset": "5/hour",
+        "auth_email_resend": "5/hour",
     },
 }
 
