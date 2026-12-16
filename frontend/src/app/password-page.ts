@@ -21,6 +21,7 @@ export class PasswordPage {
   readonly busy = signal(false);
 
   submit(): void {
+    if (this.busy()) return;
     this.message.set('');
     this.error.set('');
     if (this.newPassword() !== this.confirmation()) {
