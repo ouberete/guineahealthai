@@ -409,12 +409,22 @@ class AccountApiTests(TestCase):
         self.register_verified()
         response = self.client.patch(
             "/api/auth/me/",
-            {"first_name": "Mariama", "last_name": "Bah", "email": "mariama@example.com"},
+            {"first_name": "Mariama", "last_name": "Bah", "email": "personne@example.com"},
             format="json",
         )
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.data["user"]["first_name"], "Mariama")
-        self.assertEqual(response.data["user"]["email"], "mariama@example.com")
+        self.assertEqual(response.data["user"]["email"], "personne@example.com")
+
+    def test_profile_rejects_email_change_without_verification_flow(self):
+        self.register_verified()
+        response = self.client.patch(
+            "/api/auth/me/",
+            {"email": "nouvelle-adresse@example.com"},
+            format="json",
+        )
+        self.assertEqual(response.status_code, 400)
+        self.assertIn("confirmation dédiée", str(response.data))
 
     def test_password_change_checks_current_password_and_preserves_session(self):
         self.register_verified()
