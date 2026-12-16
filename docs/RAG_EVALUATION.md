@@ -1,30 +1,30 @@
-# Évaluation du RAG — jeu de référence initial
+# Évaluation du RAG — jeu de référence
 
-## Objectif
+## Objectif et limites
 
-Ce jeu mesure uniquement la capacité du moteur à retrouver le bon document et les bonnes pages. Il ne mesure pas la justesse clinique d'une réponse générée et ne doit pas servir à autoriser un déploiement médical.
+Ce jeu mesure la récupération de passages documentaires approuvés. Il ne mesure pas encore la justesse clinique d'une réponse générée, la fidélité de chaque citation, ni la sécurité médicale. Il ne doit pas servir seul à autoriser un déploiement médical.
 
-## Corpus couvert
+## Corpus et couverture
 
-La première version contient huit questions bilingues fondées sur le document OMS **Malaria 2025 - Guinea Country Profile** (PDF de quatre pages conservé dans le corpus du projet). Les pages attendues correspondent aux pages physiques du PDF :
+La version actuelle contient 14 questions fondées sur le document OMS **Malaria 2025 - Guinea Country Profile** (PDF de quatre pages) :
 
-- page 1 : profil épidémiologique, espèces, population et cas rapportés/estimés ;
-- page 2 : politiques et interventions, diagnostic, moustiquaires et résistance aux insecticides ;
-- page 4 : date de validation des données et notes méthodologiques.
+- huit questions factuelles initiales couvrant les pages 1, 2 et 4 ;
+- quatre questions non répondables à partir du corpus actuel (diabète, tuberculose, calendrier rougeole et hypertension) ;
+- deux questions nécessitant de retrouver des éléments sur plusieurs pages : pages 1 et 4, puis pages 1 et 2.
 
-La page 3 est principalement consacrée à la visualisation et n'est pas encore couverte par une question dédiée.
+Les pages attendues sont les pages physiques du PDF importé. La page 3, principalement consacrée à une visualisation, n'est pas encore couverte.
 
-Les guides OMS sur le paludisme (anglais, septembre 2026 et français, édition PDF 2023) ne sont pas encore dans ce jeu : leurs questions devront être ajoutées après vérification des passages et des pages dans les exemplaires réellement importés. Ne pas transposer des numéros de page provenant d'une autre édition.
+Les guides OMS sur le paludisme (anglais, septembre 2026 et PDF français correspondant à une édition 2023) ne sont pas encore couverts par ce jeu. Leurs questions devront être ajoutées après vérification des passages et des pages dans les exemplaires réellement importés. Ne pas transposer des numéros de page provenant d'une autre édition.
 
-## Statut des questions
+## Statut de revue
 
-Chaque entrée JSONL possède `review_status: pending_clinical_review`. Les questions et les éléments de preuve attendus sont des propositions de travail à faire valider par un professionnel compétent en paludisme et par une personne qui contrôle le PDF importé. Les données nationales sont présentées comme dans le profil OMS ; ne pas confondre les cas confirmés rapportés avec les estimations modélisées.
+Toutes les entrées portent le statut `pending_clinical_review`. Les questions et éléments de preuve attendus sont des propositions de travail. Elles doivent être vérifiées dans le PDF et relues par une personne compétente en santé, notamment en paludisme, avant d'être utilisées comme référence d'évaluation.
 
-Aucune question ne fournit une recommandation de traitement individuel. Le jeu initial évalue la recherche documentaire factuelle.
+Les cas non répondables décrivent uniquement les limites du corpus actuellement ciblé ; ils ne signifient pas que les informations n'existent pas ailleurs. Les sources OMS actuellement présentes dans la base restent en brouillon. Aucune approbation ni indexation n'est effectuée par le jeu ou la commande.
 
 ## Exécution
 
-Après revue humaine, approbation explicite de la source dans Django Admin et indexation des documents approuvés :
+Après revue humaine, approbation explicite des sources dans Django Admin et indexation des documents approuvés :
 
 ```bash
 docker compose exec backend python manage.py evaluate_rag
@@ -36,21 +36,25 @@ Pour calculer les métriques sur les trois premiers résultats :
 docker compose exec backend python manage.py evaluate_rag --k 3
 ```
 
-La commande est en lecture seule : elle appelle le modèle d'embedding, lit les chunks de sources approuvées et calcule :
+La commande est en lecture seule et appelle le modèle d'embedding. Elle calcule :
 
-- **Recall@1** : proportion de questions pour lesquelles le premier passage récupéré correspond à la source et à une page attendue ;
-- **Recall@k** : proportion de questions pour lesquelles au moins un des k premiers passages correspond ;
-- **MRR@k** : rang réciproque moyen du premier passage pertinent.
+- **Recall@1** : proportion de questions répondables dont un passage de la source et d'une page attendue est classé premier ;
+- **Recall@k** : proportion de questions répondables avec au moins un passage attendu dans les k premiers résultats ;
+- **MRR@k** : rang réciproque moyen du premier passage attendu ;
+- **CompleteEvidence@k** : proportion de questions pour lesquelles toutes les pages déclarées dans `required_pages` sont représentées dans les k premiers résultats. Pour les cas simples, la première page attendue est utilisée ;
+- **Retrieval abstention rate** : proportion de questions non répondables pour lesquelles aucun passage ne franchit le seuil de distance ;
+- **False retrieval rate** : proportion de questions non répondables pour lesquelles au moins un passage est tout de même retourné.
 
-Le seuil de distance configuré par `RAG_MAX_COSINE_DISTANCE` est affiché et utilisé tel quel. Cette commande ne le calibre pas automatiquement.
+Le seuil de distance configuré par `RAG_MAX_COSINE_DISTANCE` est affiché et utilisé tel quel. La commande ne le calibre pas automatiquement. L'absence de résultat est seulement un indicateur de récupération : elle ne vérifie pas que le modèle de génération sait s'abstenir.
 
-## Limites de cette première version
+## Limites et précautions
 
-- Les trois documents OMS du corpus sont encore en brouillon : le jeu ne peut donc pas produire de résultats de pertinence tant qu'aucune source n'est approuvée et indexée.
-- Le jeu ne contient pour l'instant que des questions répondables à partir du profil pays ; les cas non répondables et les tests d'abstention seront ajoutés dans une étape distincte.
-- Les questions et leurs pages attendues ne sont pas encore validées cliniquement.
-- Les métriques évaluent la récupération d'un passage, pas l'exactitude de la réponse générée, la qualité des citations, ni la sécurité médicale.
-- Le jeu doit être versionné et enrichi sans modifier les questions de référence pour améliorer artificiellement les scores. Toute modification doit être justifiée et revue.
+- Les questions ne sont pas encore validées cliniquement ; les métriques ne doivent pas être interprétées comme une certification médicale.
+- Les cas négatifs testent la récupération sur un corpus limité, pas la capacité générale de répondre à des questions médicales.
+- Les métriques ne vérifient pas que chaque affirmation d'une réponse est soutenue par la citation associée.
+- Les cas multi-pages évaluent la présence de toutes les pages requises dans le top-k, pas la synthèse correcte des éléments par le modèle.
+- Le seuil de distance doit être évalué sur un corpus et un jeu représentatifs ; ne pas l'ajuster uniquement pour maximiser ce score.
+- Le jeu doit être versionné et enrichi sans modifier les questions de référence pour améliorer artificiellement les résultats. Toute modification doit être justifiée et revue.
 
 ## Source documentaire
 
