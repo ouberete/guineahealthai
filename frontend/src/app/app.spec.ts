@@ -20,11 +20,13 @@ describe('App', () => {
 
   it('should create the app', () => {
     const fixture = TestBed.createComponent(App);
+    TestBed.inject(HttpTestingController).expectOne('/api/auth/me/').flush({ user: null });
     expect(fixture.componentInstance).toBeTruthy();
   });
 
   it('should display the Guinea Health AI welcome message', async () => {
     const fixture = TestBed.createComponent(App);
+    TestBed.inject(HttpTestingController).expectOne('/api/auth/me/').flush({ user: null });
     await fixture.whenStable();
     const compiled = fixture.nativeElement as HTMLElement;
     expect(compiled.textContent).toContain('La santé');
@@ -45,6 +47,7 @@ describe('App', () => {
       }>;
     };
     const http = TestBed.inject(HttpTestingController);
+    http.expectOne('/api/auth/me/').flush({ user: null });
 
     app.draft.set('Comment prévenir le paludisme ?');
     app.sendMessage();
@@ -92,6 +95,7 @@ describe('App', () => {
       conversations: () => Array<{ id: number; title: string }>;
     };
     const http = TestBed.inject(HttpTestingController);
+    http.expectOne('/api/auth/me/').flush({ user: null });
 
     app.draft.set('Comment prévenir le paludisme ?');
     app.sendMessage();
