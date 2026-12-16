@@ -289,6 +289,7 @@ class EmailVerificationResendView(APIView):
         user = User.objects.filter(
             email__iexact=serializer.validated_data["email"].strip().lower(),
             is_active=True,
+            email_verification__isnull=False,
             email_verification__verified_at__isnull=True,
         ).select_related("email_verification").first()
         if user:
