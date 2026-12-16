@@ -264,6 +264,7 @@ class PdfImportCommandTests(TestCase):
         self.assertEqual(SourceDocument.objects.count(), 0)
 
 
+@patch("core.api_views.RegisterThrottle.allow_request", lambda self, request, view: True)
 class AccountApiTests(TestCase):
     def setUp(self):
         self.client = APIClient()
@@ -344,6 +345,7 @@ class AccountApiTests(TestCase):
         self.assertEqual(response.status_code, 403)
 
 
+@patch("core.api_views.RegisterThrottle.allow_request", lambda self, request, view: True)
 class AccountCsrfTests(TestCase):
     def test_registration_requires_csrf_token(self):
         client = APIClient(enforce_csrf_checks=True)
