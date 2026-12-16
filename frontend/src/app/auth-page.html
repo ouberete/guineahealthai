@@ -1,0 +1,47 @@
+<main class="auth-layout">
+  <aside class="auth-story">
+    <a class="brand" routerLink="/">
+      <span class="brand-symbol">G<span>+</span></span>
+      <span>Guinea Health <b>AI</b></span>
+    </a>
+    <div class="story-content">
+      <p class="eyebrow">UN ESPACE SANTÉ QUI VOUS ACCOMPAGNE</p>
+      <h1>Des repères fiables.<br><span>À votre rythme.</span></h1>
+      <p>Retrouvez un espace personnel pour poursuivre vos échanges et gérer vos informations de compte.</p>
+    </div>
+    <div class="story-foot"><span></span> Information · Prévention · Orientation</div>
+  </aside>
+
+  <section class="auth-main">
+    <div class="auth-top"><a routerLink="/">← Retour à l’accueil</a><span>Prototype en développement</span></div>
+    <div class="auth-card">
+      <p class="eyebrow">{{ isRegister ? 'CRÉER UN ESPACE PERSONNEL' : 'BON RETOUR' }}</p>
+      <h2>{{ isRegister ? 'Créer votre compte' : 'Connexion' }}</h2>
+      <p class="intro">{{ isRegister ? 'Quelques informations suffisent pour commencer.' : 'Connectez-vous pour retrouver votre espace personnel.' }}</p>
+
+      <form (ngSubmit)="submit()" #accountForm="ngForm">
+        @if (isRegister) {
+          <div class="field-row">
+            <label>Prénom<input name="firstName" [ngModel]="firstName()" (ngModelChange)="firstName.set($event)" autocomplete="given-name" required /></label>
+            <label>Nom<input name="lastName" [ngModel]="lastName()" (ngModelChange)="lastName.set($event)" autocomplete="family-name" required /></label>
+          </div>
+        }
+        <label>Adresse e-mail<input type="email" name="email" [ngModel]="email()" (ngModelChange)="email.set($event)" autocomplete="email" placeholder="vous@exemple.com" required /></label>
+        <label>Mot de passe<input type="password" name="password" [ngModel]="password()" (ngModelChange)="password.set($event)" [autocomplete]="isRegister ? 'new-password' : 'current-password'" [minlength]="isRegister ? 10 : 1" required /></label>
+        @if (isRegister) {
+          <p class="field-hint">10 caractères minimum. Évitez un mot de passe déjà utilisé ailleurs.</p>
+        }
+        @if (error()) { <p class="form-error" role="alert">{{ error() }}</p> }
+        <button class="primary-button" type="submit" [disabled]="accountForm.invalid || busy()">
+          {{ busy() ? 'Veuillez patienter…' : (isRegister ? 'Créer mon compte' : 'Se connecter') }}
+          <span aria-hidden="true">→</span>
+        </button>
+      </form>
+      <p class="switch-mode">
+        {{ isRegister ? 'Vous avez déjà un compte ?' : 'Vous n’avez pas encore de compte ?' }}
+        <a [routerLink]="isRegister ? '/connexion' : '/inscription'">{{ isRegister ? 'Se connecter' : 'Créer un compte' }}</a>
+      </p>
+      <p class="privacy-note">Vos informations de compte servent à gérer votre accès. Évitez de communiquer des données médicales identifiantes dans vos échanges.</p>
+    </div>
+  </section>
+</main>
