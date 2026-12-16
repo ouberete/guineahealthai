@@ -6,6 +6,8 @@ from .api_views import (
     LoginView,
     LogoutView,
     PasswordChangeView,
+    PasswordResetRequestView,
+    PasswordResetConfirmView,
     ProfileView,
     RegisterView,
     csrf_token,
@@ -20,6 +22,8 @@ urlpatterns = [
     path("auth/logout/", LogoutView.as_view(), name="auth-logout"),
     path("auth/me/", ProfileView.as_view(), name="auth-profile"),
     path("auth/password/", PasswordChangeView.as_view(), name="auth-password-change"),
+    path("auth/password/reset/", PasswordResetRequestView.as_view(), name="auth-password-reset"),
+    path("auth/password/reset/confirm/", PasswordResetConfirmView.as_view(), name="auth-password-reset-confirm"),
     path("sources/", ApprovedSourceListView.as_view(), name="approved-sources"),
     path("ask/", AskQuestionView.as_view(), name="ask-question"),
 ]
