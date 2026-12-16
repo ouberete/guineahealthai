@@ -68,6 +68,7 @@ export class AuthPage {
   
   resendVerification(): void {
     if (this.resendBusy() || !this.email().trim()) return;
+    this.error.set('');
     this.resendBusy.set(true);
     this.auth.resendVerificationEmail(this.email().trim()).subscribe({
       next: (response) => {
