@@ -97,7 +97,7 @@ class Command(BaseCommand):
             try:
                 output_path.parent.mkdir(parents=True, exist_ok=True)
                 output_path.write_text(
-                    "".join(json.dumps(item, ensure_ascii=False) + "\\n" for item in review_records),
+                    "".join(json.dumps(item, ensure_ascii=False) + "\n" for item in review_records),
                     encoding="utf-8",
                 )
             except OSError as exc:
