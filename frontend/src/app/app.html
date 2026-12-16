@@ -21,6 +21,15 @@
         <span class="context-indicator"></span>
         REPÈRES SANTÉ <span class="context-separator">/</span> GUINÉE
       </div>
+      <nav class="account-actions">
+        @if (auth.user(); as user) {
+          <a routerLink="/profil">{{ user.first_name || 'Mon compte' }}</a>
+          <button type="button" (click)="logout()">Déconnexion</button>
+        } @else {
+          <a routerLink="/connexion">Connexion</a>
+          <a class="account-signup" routerLink="/inscription">Créer un compte</a>
+        }
+      </nav>
     </header>
 
     <section class="conversation" aria-label="Conversation avec Guinea Health AI">
