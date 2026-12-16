@@ -10,14 +10,64 @@ from core.rag.retrieval import _max_cosine_distance
 
 
 DEFAULT_DATASET = Path(__file__).resolve().parents[2] / "rag" / "evaluation_dataset.jsonl"
+APPROVED_FOR_EVALUATION = "approved_for_evaluation"
 
 
 class Command(BaseCommand):
-    help = "Evaluate retrieval against a reviewed JSONL set; does not generate answers or modify sources."
+    help = "Evaluate approved RAG retrieval cases; read-only and does not generate answers."
 
     def add_arguments(self, parser):
         parser.add_argument("--dataset", default=str(DEFAULT_DATASET))
         parser.add_argument("--k", type=int, default=5)
+
+    def _load_cases(self, dataset_path):
+        cases = []
+        seen_ids = set()
+        try:
+            lines = dataset_path.read_text(encoding="utf-8").splitlines()
+            for line_number, line in enumerate(lines, start=1):
+                if not line.strip():
+                    continue
+                item = json.loads(line)
+                required = {
+                    "id", "question", "language", "source_title", "expected_pages",
+                    "answerable", "expected_evidence", "review_status",
+                }
+                if not isinstance(item, dict) or not required.issubset(item):
+                    raise ValueError(f"Line {line_number}: missing required fields")
+                if not isinstance(item["id"], str) or not item["id"].strip() or item["id"] in seen_ids:
+                    raise ValueError(f"Line {line_number}: case id must be non-empty and unique")
+                seen_ids.add(item["id"])
+                if not isinstance(item["question"], str) or not item["question"].strip():
+                    raise ValueError(f"Line {line_number}: question must be non-empty")
+                if not isinstance(item["answerable"], bool):
+                    raise ValueError(f"Line {line_number}: answerable must be boolean")
+                if not isinstance(item["expected_pages"], list):
+                    raise ValueError(f"Line {line_number}: expected_pages must be a list")
+                if item["answerable"]:
+                    if not isinstance(item["source_title"], str) or not item["source_title"].strip():
+                        raise ValueError(f"Line {line_number}: answerable cases need a source_title")
+                    if not item["expected_pages"] or any(
+                        not isinstance(page, int) or page < 1 for page in item["expected_pages"]
+                    ):
+                        raise ValueError(f"Line {line_number}: answerable cases need positive expected page numbers")
+                elif item["source_title"] is not None or item["expected_pages"]:
+                    raise ValueError(
+                        f"Line {line_number}: unanswerable cases must use source_title=null and expected_pages=[]"
+                    )
+                if item["review_status"] != APPROVED_FOR_EVALUATION:
+                    raise ValueError(
+                        f"Line {line_number}: case {item['id']} is not approved for evaluation; "
+                        f"expected review_status={APPROVED_FOR_EVALUATION!r}"
+                    )
+                cases.append(item)
+        except (OSError, json.JSONDecodeError, ValueError) as exc:
+            raise CommandError(f"Invalid evaluation dataset: {exc}") from exc
+        if not cases:
+            raise CommandError("Evaluation dataset is empty")
+        if not any(item["answerable"] for item in cases):
+            raise CommandError("Evaluation dataset must contain at least one answerable case")
+        return cases
 
     def handle(self, *args, **options):
         k = options["k"]
@@ -26,26 +76,7 @@ class Command(BaseCommand):
         dataset_path = Path(options["dataset"])
         if not dataset_path.is_file():
             raise CommandError(f"Evaluation dataset not found: {dataset_path}")
-
-        cases = []
-        try:
-            for line_number, line in enumerate(dataset_path.read_text(encoding="utf-8").splitlines(), start=1):
-                if not line.strip():
-                    continue
-                item = json.loads(line)
-                required = {"id", "question", "source_title", "expected_pages", "answerable"}
-                if not required.issubset(item):
-                    raise ValueError(f"Line {line_number}: missing required fields")
-                if not isinstance(item["expected_pages"], list) or not item["expected_pages"]:
-                    raise ValueError(f"Line {line_number}: expected_pages must be a non-empty list")
-                cases.append(item)
-        except (OSError, json.JSONDecodeError, ValueError) as exc:
-            raise CommandError(f"Invalid evaluation dataset: {exc}") from exc
-
-        if not cases:
-            raise CommandError("Evaluation dataset is empty")
-        if any(not item["answerable"] for item in cases):
-            raise CommandError("This first evaluator version accepts answerable retrieval cases only")
+        cases = self._load_cases(dataset_path)
 
         try:
             vectors = embed_texts([item["question"] for item in cases])
@@ -55,9 +86,13 @@ class Command(BaseCommand):
         except OllamaError as exc:
             raise CommandError(str(exc)) from exc
 
+        answerable_cases = [item for item in cases if item["answerable"]]
+        unanswerable_cases = [item for item in cases if not item["answerable"]]
         reciprocal_ranks = []
         hit_at_1 = 0
         hit_at_k = 0
+        abstentions = 0
+        false_retrievals = 0
         details = []
         for item, vector in zip(cases, vectors):
             matches = list(
@@ -68,33 +103,53 @@ class Command(BaseCommand):
                 .select_related("source")
                 .order_by("distance")[:k]
             )
-            rank = None
-            for index, chunk in enumerate(matches, start=1):
-                same_source = chunk.source.title == item["source_title"]
-                page_hit = chunk.page_start in item["expected_pages"] if chunk.page_start is not None else False
-                if same_source and page_hit:
-                    rank = index
-                    break
-            if rank == 1:
-                hit_at_1 += 1
-            if rank is not None:
-                hit_at_k += 1
-                reciprocal_ranks.append(1.0 / rank)
+            if item["answerable"]:
+                rank = None
+                for index, chunk in enumerate(matches, start=1):
+                    same_source = chunk.source.title == item["source_title"]
+                    page_hit = chunk.page_start in item["expected_pages"] if chunk.page_start is not None else False
+                    if same_source and page_hit:
+                        rank = index
+                        break
+                if rank == 1:
+                    hit_at_1 += 1
+                if rank is not None:
+                    hit_at_k += 1
+                reciprocal_ranks.append(1.0 / rank if rank is not None else 0.0)
+                details.append((item["id"], f"rank={rank or '-'}", len(matches)))
             else:
-                reciprocal_ranks.append(0.0)
-            details.append((item["id"], rank, len(matches)))
+                abstained = not matches
+                if abstained:
+                    abstentions += 1
+                else:
+                    false_retrievals += 1
+                details.append((item["id"], "abstained" if abstained else "false_retrieval", len(matches)))
 
-        count = len(cases)
-        self.stdout.write("RAG retrieval evaluation (no generation; read-only)")
+        answerable_count = len(answerable_cases)
+        unanswerable_count = len(unanswerable_cases)
+        self.stdout.write("RAG retrieval evaluation (no answer generation; read-only)")
         self.stdout.write(f"Dataset: {dataset_path}")
-        self.stdout.write(f"Cases: {count} | cosine distance cutoff: {max_distance:.3f} | k: {k}")
-        self.stdout.write(f"Recall@1: {hit_at_1 / count:.3f} ({hit_at_1}/{count})")
-        self.stdout.write(f"Recall@{k}: {hit_at_k / count:.3f} ({hit_at_k}/{count})")
-        self.stdout.write(f"MRR@{k}: {sum(reciprocal_ranks) / count:.3f}")
-        self.stdout.write("Per-case results (case, first relevant rank, retrieved count):")
-        for case_id, rank, retrieved_count in details:
-            self.stdout.write(f"{case_id}: rank={rank or '-'} retrieved={retrieved_count}")
+        self.stdout.write(
+            f"Cases: {len(cases)} ({answerable_count} answerable, {unanswerable_count} unanswerable) "
+            f"| cosine distance cutoff: {max_distance:.3f} | k: {k}"
+        )
+        self.stdout.write(f"Recall@1: {hit_at_1 / answerable_count:.3f} ({hit_at_1}/{answerable_count})")
+        self.stdout.write(f"Recall@{k}: {hit_at_k / answerable_count:.3f} ({hit_at_k}/{answerable_count})")
+        self.stdout.write(f"MRR@{k}: {sum(reciprocal_ranks) / answerable_count:.3f}")
+        if unanswerable_count:
+            self.stdout.write(
+                f"Retrieval abstention rate: {abstentions / unanswerable_count:.3f} "
+                f"({abstentions}/{unanswerable_count})"
+            )
+            self.stdout.write(
+                f"False retrieval rate: {false_retrievals / unanswerable_count:.3f} "
+                f"({false_retrievals}/{unanswerable_count})"
+            )
+        self.stdout.write("Per-case results (case, result, retrieved count):")
+        for case_id, result, retrieved_count in details:
+            self.stdout.write(f"{case_id}: {result} retrieved={retrieved_count}")
         self.stdout.write(self.style.WARNING(
-            "Dataset cases are provisional and require review by a qualified malaria/clinical reviewer. "
-            "Metrics are retrieval diagnostics, not evidence of clinical safety."
+            "Results depend on the approved dataset, corpus and distance threshold. "
+            "Retrieval abstention is only a proxy; it does not test answer-generation abstention, "
+            "clinical correctness, citation support or medical safety."
         ))
