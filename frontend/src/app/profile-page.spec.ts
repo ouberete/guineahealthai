@@ -1,6 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { signal } from '@angular/core';
 import { vi } from 'vitest';
+import { provideRouter } from '@angular/router';
 import { of, throwError } from 'rxjs';
 import { ProfilePage } from './profile-page';
 import { AuthService, Account } from './auth.service';
@@ -29,7 +30,7 @@ describe('ProfilePage', () => {
     };
     await TestBed.configureTestingModule({
       imports: [ProfilePage],
-      providers: [{ provide: AuthService, useValue: auth }],
+      providers: [provideRouter([]), { provide: AuthService, useValue: auth }],
     }).compileComponents();
     return TestBed.createComponent(ProfilePage).componentInstance;
   }
