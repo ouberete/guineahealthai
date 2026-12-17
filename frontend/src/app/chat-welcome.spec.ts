@@ -1,4 +1,5 @@
 import { TestBed } from '@angular/core/testing';
+import { vi } from 'vitest';
 import { ChatWelcome } from './chat-welcome';
 
 describe('ChatWelcome', () => {
@@ -22,13 +23,14 @@ describe('ChatWelcome', () => {
   it('should emit the selected suggestion', () => {
     const fixture = TestBed.createComponent(ChatWelcome);
     const component = fixture.componentInstance;
-    const selected = jasmine.createSpy('selected');
+    const selected = vi.fn();
     component.suggestionSelected.subscribe(selected);
     fixture.detectChanges();
 
     const firstSuggestion = (fixture.nativeElement as HTMLElement).querySelector('button');
     firstSuggestion?.click();
 
-    expect(selected).toHaveBeenCalledOnceWith('Comment prévenir le paludisme ?');
+    expect(selected).toHaveBeenCalledOnce();
+    expect(selected).toHaveBeenCalledWith('Comment prévenir le paludisme ?');
   });
 });
