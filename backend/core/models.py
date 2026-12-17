@@ -110,3 +110,7 @@ class EmailVerification(models.Model):
 
     def __str__(self):
         return f"Vérification e-mail — {self.user.email}"
+
+
+# Register the processing job model with Django's app registry.
+from core.document_jobs import DocumentProcessingJob  # noqa: E402,F401
