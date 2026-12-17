@@ -86,6 +86,23 @@ class ManagedDocumentApiTests(TestCase):
         self.assertEqual(response.status_code, 400)
         self.assertEqual(SourceDocument.objects.count(), 0)
 
+
+    def test_failed_processing_job_can_be_retried_without_overwriting_history(self):
+        self.client.force_authenticate(user=self.admin)
+        self.assertEqual(self.upload().status_code, 202)
+        source = SourceDocument.objects.get()
+        first_job = DocumentProcessingJob.objects.get(source=source)
+        first_job.status = DocumentProcessingJob.Status.FAILED
+        first_job.error_message = "Erreur de test"
+        first_job.save(update_fields=["status", "error_message"])
+
+        response = self.client.post(f"/api/manage/documents/{source.pk}/retry/")
+
+        self.assertEqual(response.status_code, 202)
+        self.assertEqual(DocumentProcessingJob.objects.filter(source=source).count(), 2)
+        self.assertEqual(first_job.status, DocumentProcessingJob.Status.FAILED)
+        self.assertEqual(response.data["processing"]["status"], DocumentProcessingJob.Status.QUEUED)
+
     @patch("core.documents.PdfReader", FakeReader)
     def test_list_shows_processing_and_review_status_without_document_content(self):
         self.client.force_authenticate(user=self.admin)
