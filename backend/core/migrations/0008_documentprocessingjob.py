@@ -30,6 +30,6 @@ class Migration(migrations.Migration):
         ),
         migrations.AddIndex(
             model_name="documentprocessingjob",
-            index=models.Index(fields=["status", "created_at"], name="core_docjob_status_created_idx"),
+            index=models.Index(fields=["status", "created_at"], name="docjob_status_created_idx"),
         ),
     ]
