@@ -10,6 +10,20 @@ export type ProcessingState = {
   finished_at?: string | null;
 };
 
+export type VectorizationState = {
+  id: number;
+  status: 'queued' | 'running' | 'succeeded' | 'failed';
+  model_name: string;
+  embedding_dimensions: number;
+  batch_size: number;
+  total_chunks: number;
+  processed_chunks: number;
+  error_message: string;
+  created_at: string;
+  started_at?: string | null;
+  finished_at?: string | null;
+};
+
 export type ManagedSource = {
   id: string;
   title: string;
@@ -23,6 +37,8 @@ export type ManagedSource = {
   status: 'draft' | 'in_review' | 'approved' | 'rejected' | 'archived';
   page_count: number | null;
   chunk_count: number;
+  vectorized_chunk_count: number;
+  vectorization?: VectorizationState | null;
   has_extracted_text: boolean;
   has_original_file: boolean;
   processing?: ProcessingState | null;
@@ -48,6 +64,13 @@ export class DocumentManagementService {
 
   list() {
     return this.http.get<ManagedSource[]>('/api/manage/documents/');
+  }
+
+  vectorize(sourceId: string, batchSize = 8) {
+    return this.http.post<{ detail: string; job: VectorizationState }>(
+      `/api/manage/documents/${sourceId}/vectorize/`,
+      { batch_size: batchSize },
+    );
   }
 
   retry(sourceId: string) {
