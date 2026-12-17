@@ -22,6 +22,7 @@
         REPÈRES SANTÉ <span class="context-separator">/</span> GUINÉE
       </div>
       <nav class="account-actions">
+        <a routerLink="/sources">Sources</a>
         @if (auth.user(); as user) {
           <a routerLink="/profil">{{ user.first_name || 'Mon compte' }}</a>
           <button type="button" (click)="logout()">Déconnexion</button>
