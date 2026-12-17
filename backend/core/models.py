@@ -59,6 +59,7 @@ class SourceChunk(models.Model):
     page_start = models.PositiveIntegerField(null=True, blank=True)
     page_end = models.PositiveIntegerField(null=True, blank=True)
     embedding = VectorField(dimensions=1024, null=True, blank=True)
+    embedding_model = models.CharField(max_length=120, blank=True, default='')
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
