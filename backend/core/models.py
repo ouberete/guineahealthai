@@ -114,3 +114,5 @@ class EmailVerification(models.Model):
 
 # Register the processing job model with Django's app registry.
 from core.document_jobs import DocumentProcessingJob  # noqa: E402,F401
+
+from core.vectorization_jobs import VectorizationChunk, VectorizationJob  # noqa: E402,F401
