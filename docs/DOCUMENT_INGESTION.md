@@ -56,7 +56,8 @@ L'interface permet de lancer une vectorisation pour une source approuvée, d'aff
 Les nouveaux embeddings sont d'abord stockés dans une table temporaire liée à la tâche. Les embeddings actifs de `SourceChunk` ne sont remplacés qu'après les contrôles finaux :
 
 - la source est toujours approuvée ;
-- le nombre de chunks n'a pas changé ;
+- le nombre et les identifiants des chunks n'ont pas changé ;
+- l'empreinte SHA-256 du contenu de chaque chunk correspond toujours à celle utilisée pour calculer son embedding ;
 - un embedding de 1 024 dimensions existe pour chaque chunk attendu ;
 - aucune entrée temporaire ne manque ou ne se répète.
 
