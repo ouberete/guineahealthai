@@ -31,7 +31,7 @@ docker compose exec backend python manage.py evaluate_rag
 docker compose exec backend python manage.py evaluate_rag --k 3
 ```
 
-La commande est en lecture seule et appelle le modèle d'embedding. Elle calcule Recall@1, Recall@k, MRR@k, CompleteEvidence@k, Retrieval abstention rate et False retrieval rate. Le seuil `RAG_MAX_COSINE_DISTANCE` est affiché et utilisé tel quel, sans calibration automatique.
+La commande est en lecture seule et appelle le modèle d'embedding. Elle calcule Recall@1, Recall@k et MRR@k sur les passages sémantiquement retrouvés, puis CompleteEvidence@k sur ces mêmes passages. Elle calcule aussi ExpandedCompleteEvidence@k après l'ajout des passages adjacents, avec exactement la même fonction que celle utilisée par le moteur de réponse. Cette dernière métrique vérifie que les pages attendues sont présentes dans le contexte élargi ; elle ne vérifie pas que leur contenu soutient réellement la réponse. La commande mesure également Retrieval abstention rate et False retrieval rate. Le seuil `RAG_MAX_COSINE_DISTANCE` est affiché et utilisé tel quel, sans calibration automatique.
 
 ## Évaluation des réponses générées
 
