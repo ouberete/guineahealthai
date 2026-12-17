@@ -160,6 +160,7 @@ class RetrievalRelevanceTests(SimpleTestCase):
         queryset.return_value.annotate.return_value.filter.return_value.select_related.return_value.order_by.return_value.__getitem__.return_value = []
         retrieve_context("Question de test")
 
+        self.assertEqual(queryset.call_args.kwargs['embedding_model'], 'bge-m3:latest')
         queryset.return_value.annotate.return_value.filter.assert_called_once()
         kwargs = queryset.return_value.annotate.return_value.filter.call_args.kwargs
         self.assertEqual(kwargs, {"distance__lte": 0.55})
