@@ -2,63 +2,72 @@
 
 ## Objectif
 
-Cette chaîne prépare les documents de référence pour le moteur RAG. Elle sépare les opérations techniques de traitement et l'approbation du contenu médical. Un document importé n'est jamais approuvé automatiquement et l'indexation vectorielle ne traite que les sources dont le statut est `approved`.
+La chaîne sépare la réception du fichier, son traitement technique, la revue de la source et la vectorisation. Un document importé reste en brouillon. Le worker ne l'approuve jamais et ne crée aucun embedding.
 
-## Étapes actuelles
+## Pipeline actuel
 
-1. **Réception du PDF** : fichier limité à 25 Mio, signature PDF contrôlée, chiffrement refusé, maximum 500 pages.
-2. **Extraction** : extraction du texte page par page avec conservation de marqueurs `[Page N]`. Un minimum de 200 caractères est exigé.
-3. **Déduplication** : empreinte SHA-256 du fichier original.
-4. **Stockage** : conservation du PDF original et du texte extrait dans une source créée en statut `draft`.
-5. **Découpage** : `split_text_with_pages` produit des chunks de 1 200 caractères environ, avec chevauchement de 180 caractères, sans franchir les limites de page.
-6. **Vectorisation** : le traitement `index_approved_sources` envoie les chunks à Ollama avec le modèle d'embedding configuré (BGE-M3, 1 024 dimensions).
-7. **Stockage vectoriel** : chunks, index et plages de pages sont conservés dans PostgreSQL avec pgvector.
+1. **Réception** : l'API vérifie les métadonnées, la taille (25 Mio maximum), la signature PDF et l'empreinte SHA-256.
+2. **Mise en file** : le PDF original et les métadonnées sont enregistrés, puis un job PostgreSQL est créé. L'API répond immédiatement avec HTTP 202.
+3. **Extraction asynchrone** : le worker lit le PDF, refuse les documents chiffrés, contrôle le nombre de pages (500 maximum) et extrait le texte page par page.
+4. **Validation technique** : un minimum de 200 caractères extraits est requis. Un PDF scanné est signalé comme non pris en charge tant que l'OCR n'est pas intégré.
+5. **Découpage** : les chunks sont créés avec `split_text_with_pages` (environ 1 200 caractères, chevauchement de 180 caractères, sans franchir les limites de page). Les chunks restent sans embedding.
+6. **Revue** : l'équipe peut ensuite soumettre la source au circuit de revue. Le worker ne modifie jamais le statut de la source.
+7. **Vectorisation** : la commande `index_approved_sources` ne traite que les sources `approved`, appelle Ollama (BGE-M3, 1 024 dimensions) et remplace les chunks par leurs versions vectorisées dans une transaction.
+
+## Worker et exploitation
+
+Le worker utilise une file en base PostgreSQL et verrouille les jobs avec `select_for_update(skip_locked=True)`, afin que plusieurs processus ne prennent pas le même job.
+
+Démarrage avec Docker Compose :
+
+```bash
+docker compose up -d --build
+docker compose logs -f document-worker
+```
+
+Traiter au plus un job puis quitter :
+
+```bash
+docker compose exec backend python manage.py process_document_jobs --once
+```
+
+Le worker tourne en continu et interroge la file toutes les deux secondes. Les états exposés sont `queued`, `running`, `succeeded` et `failed`. Les étapes sont `extracting`, `chunking` et `completed`. Chaque exécution conserve le nombre de tentatives, les dates et un message d'erreur. Une relance manuelle crée un nouveau job afin de préserver l'historique des échecs.
 
 ## API de gestion
 
-Les routes de gestion sont protégées par `IsAdminUser` : un compte authentifié avec le droit Django `is_staff` est requis. Les permissions serveur restent la protection principale ; le garde Angular sert uniquement à l'expérience de navigation.
+Toutes les routes sont protégées par `IsAdminUser` :
 
-- `GET /api/manage/documents/` : liste les documents et leurs statuts, le nombre de pages, le nombre de chunks et la présence du texte extrait. Le contenu intégral et le chemin du fichier ne sont jamais renvoyés.
-- `POST /api/manage/documents/upload/` : reçoit un formulaire multipart avec `file`, `title`, `organization`, `document_type`, `language` et les métadonnées facultatives.
+- `GET /api/manage/documents/` : liste des documents et dernier état de traitement.
+- `POST /api/manage/documents/upload/` : reçoit le PDF et les métadonnées, enregistre le job et répond HTTP 202.
+- `POST /api/manage/documents/<source_id>/retry/` : remet en file un document en brouillon dont le dernier traitement a échoué. Un traitement déjà actif empêche une seconde mise en file.
 
-Une importation réussie retourne un document en `draft`. Elle n'approuve pas la source et ne crée aucun embedding.
+L'interface affiche l'étape, les erreurs et l'action de relance. L'actualisation de la liste permet de consulter l'état courant.
 
-## Commandes techniques existantes
+## Indexation vectorielle
 
-Import CLI, utile pour les opérations hors interface :
-
-```bash
-docker compose exec backend python manage.py import_source_pdf \
-  --file /imports/document.pdf \
-  --title "Titre du document" \
-  --organization "Organisme émetteur" \
-  --language fr
-```
-
-Indexation des sources déjà approuvées :
+Après revue et approbation explicites, lancer :
 
 ```bash
 docker compose exec backend python manage.py index_approved_sources --batch-size 8
 ```
 
-L'indexation est volontairement séparée de l'importation. Une source doit passer par le circuit de revue prévu avant de devenir éligible à la recherche RAG.
+L'indexation reste séparée du worker d'extraction. Aucun contenu n'est vectorisé avant approbation.
 
-## Limites techniques connues
+## Limites restantes
 
-- **OCR non implémenté** : un PDF image/scanné ou dont le texte extrait est insuffisant est refusé avec un message explicite. Il n'est pas silencieusement indexé.
-- **Traitement synchrone** : l'importation et l'extraction sont exécutées dans la requête HTTP. Une file de tâches asynchrone sera nécessaire pour des lots importants et un suivi détaillé des étapes.
-- **Formats** : seul le PDF est actuellement pris en charge.
-- **Suivi** : l'interface présente le statut de revue et les indicateurs d'extraction/indexation disponibles. Un journal d'exécution détaillé par document (étapes, durée, erreurs, tentatives) reste à construire.
-- **Déduplication** : la comparaison SHA-256 empêche les imports identiques via le flux applicatif. Une contrainte unique en base sera à ajouter si plusieurs workers d'import concurrents sont introduits.
+- **OCR absent** : les PDF image/scannés ne sont pas traités.
+- **Formats** : seul le PDF est pris en charge.
+- **Reprise après arrêt brutal** : un job laissé en état `running` par l'arrêt forcé du conteneur n'est pas encore récupéré automatiquement. Une politique de bail/expiration sera ajoutée avant une exploitation multi-instance durable.
+- **Déduplication concurrente** : le contrôle SHA-256 est applicatif. Une contrainte unique en base et une stratégie de conflit transactionnel restent à ajouter pour éliminer les courses entre imports simultanés.
+- **Progression** : les étapes sont suivies, mais pas de pourcentage fiable (la durée d'extraction dépend du PDF).
+- **Vectorisation** : la commande d'indexation est encore déclenchée manuellement ; son exécution depuis l'interface viendra après sécurisation du worker et de la politique de revue.
 
-## Tests à exécuter
-
-Backend :
+## Tests
 
 ```bash
-docker compose exec backend python manage.py test core.test_documents_api
-docker compose exec backend python manage.py test core
 docker compose exec backend python manage.py check
+docker compose exec backend python manage.py test core.test_documents_api core.test_document_processing core.test_document_indexing
+docker compose exec backend python manage.py test core
 ```
 
 Frontend :
@@ -68,5 +77,3 @@ cd frontend
 npm run build
 npm test -- --watch=false
 ```
-
-Les tests d'import doivent couvrir au minimum les permissions, les fichiers invalides, les doublons, les erreurs d'extraction et la conservation du statut brouillon. Les tests de l'indexeur doivent vérifier le dimensionnement des embeddings, le découpage par page, l'isolation transactionnelle et le refus d'indexer les sources non approuvées.
