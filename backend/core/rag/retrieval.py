@@ -4,7 +4,7 @@ from django.db.models import Q
 from pgvector.django import CosineDistance
 
 from core.models import SourceChunk
-from core.rag.ollama import embed_texts, OllamaError
+from core.rag.ollama import embed_texts, OllamaError, OLLAMA_EMBED_MODEL
 
 # Initial technical guardrail; calibrate against a reviewed question set before
 # production use. Lower cosine distance means a closer vector match.
@@ -78,6 +78,7 @@ def expand_context(anchors):
         .filter(
             neighbor_filter,
             embedding__isnull=False,
+            embedding_model=OLLAMA_EMBED_MODEL,
             source__status="approved",
         )
         .select_related("source")
@@ -96,7 +97,7 @@ def retrieve_context(question: str, limit: int = 5):
     max_distance = _max_cosine_distance()
     anchors = list(
         SourceChunk.objects
-        .filter(embedding__isnull=False, source__status="approved")
+        .filter(embedding__isnull=False, embedding_model=OLLAMA_EMBED_MODEL, source__status="approved")
         .annotate(distance=CosineDistance("embedding", query_vector))
         .filter(distance__lte=max_distance)
         .select_related("source")
