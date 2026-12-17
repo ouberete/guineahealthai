@@ -66,7 +66,23 @@
               <article class="document-row">
                 <div class="document-symbol">PDF</div>
                 <div class="document-details"><h3>{{ item.title }}</h3><p>{{ item.organization }} <span>·</span> {{ typeLabel(item.document_type) }}</p><div class="document-meta"><span>{{ item.page_count ?? '—' }} pages</span><span>{{ item.chunk_count }} chunks</span><span>{{ processingLabel(item) }}</span><span>{{ item.created_at | date:'dd/MM/yyyy' }}</span></div>@if (item.processing?.status === 'failed') { <p class="feedback error">{{ item.processing?.error_message }}</p> }</div>
-                <div class="document-status"><span class="status-pill" [class]="'status-pill ' + item.status">{{ statusLabel(item.status) }}</span><small>{{ item.chunk_count > 0 ? (item.status === 'approved' ? 'Chunks vectorisés ou prêts' : 'Chunks préparés · non indexés') : 'Aucun chunk' }}</small>@if (item.processing?.status === 'failed') { <button class="refresh-button" type="button" (click)="retryProcessing(item)">Relancer</button> }</div>
+                <div class="document-status">
+                  <span class="status-pill" [class]="'status-pill ' + item.status">{{ statusLabel(item.status) }}</span>
+                  <small>{{ item.vectorized_chunk_count }} / {{ item.chunk_count }} chunks vectorisés</small>
+                  <small>{{ vectorizationLabel(item) }}</small>
+                  @if (item.vectorization?.status === 'running') {
+                    <progress class="vectorization-progress" [max]="item.vectorization?.total_chunks || 1" [value]="item.vectorization?.processed_chunks || 0"></progress>
+                  }
+                  @if (item.vectorization?.status === 'failed') {
+                    <small class="vectorization-error">{{ item.vectorization?.error_message }}</small>
+                  }
+                  @if (item.processing?.status === 'failed') { <button class="refresh-button" type="button" (click)="retryProcessing(item)">Relancer l’extraction</button> }
+                  @if (item.status === 'approved' && item.chunk_count > 0) {
+                    <button class="vectorize-button" type="button" [disabled]="isVectorizing(item) || item.vectorization?.status === 'queued' || item.vectorization?.status === 'running'" (click)="startVectorization(item)">
+                      {{ isVectorizing(item) ? 'Mise en file…' : item.vectorization?.status === 'failed' ? 'Relancer la vectorisation' : item.vectorization?.status === 'succeeded' ? 'Réindexer' : 'Vectoriser' }}
+                    </button>
+                  }
+                </div>
               </article>
             }
           </div>
