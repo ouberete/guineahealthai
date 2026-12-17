@@ -23,6 +23,8 @@ export class DocumentManagementPage {
   protected readonly selectedFile = signal<File | null>(null);
   protected readonly activeFilter = signal('all');
   protected readonly vectorizingIds = signal<string[]>([]);
+  protected readonly vectorizationMessage = signal('');
+  protected readonly vectorizationError = signal('');
 
   protected title = '';
   protected organization = '';
@@ -139,15 +141,16 @@ export class DocumentManagementPage {
     if (item.status !== 'approved' || item.chunk_count < 1 || this.isVectorizing(item)) return;
     if (item.vectorization?.status === 'queued' || item.vectorization?.status === 'running') return;
     this.vectorizingIds.update((ids) => [...ids, item.id]);
-    this.uploadError.set('');
-    this.successMessage.set('');
+    this.vectorizationError.set('');
+    this.vectorizationMessage.set('');
     this.documents.vectorize(item.id).subscribe({
       next: (response) => {
-        this.successMessage.set(response.detail);
+        this.vectorizationMessage.set(response.detail);
         this.load();
       },
       error: (error: HttpErrorResponse) => {
-        this.uploadError.set(error.error?.detail || 'La vectorisation n’a pas pu être mise en file.');
+        this.vectorizationError.set(error.error?.detail || 'La vectorisation n’a pas pu être mise en file.');
+        this.vectorizingIds.update((ids) => ids.filter((id) => id !== item.id));
       },
       complete: () => {
         this.vectorizingIds.update((ids) => ids.filter((id) => id !== item.id));
@@ -168,11 +171,7 @@ export class DocumentManagementPage {
     return 'Vectorisation terminée';
   }
 
-  protected vectorizationPercent(item: ManagedSource): number {
-    const state = item.vectorization;
-    if (!state || state.total_chunks < 1) return 0;
-    return Math.min(100, Math.round((state.processed_chunks / state.total_chunks) * 100));
-  }
+
 
   protected processingLabel(item: ManagedSource): string {
     const state = item.processing;
