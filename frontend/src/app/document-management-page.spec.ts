@@ -46,7 +46,7 @@ describe('DocumentManagementPage', () => {
     const content = (fixture.nativeElement as HTMLElement).textContent ?? '';
     expect(content).toContain('Guide national de prévention');
     expect(content).toContain('Brouillon');
-    expect(content).toContain('Texte extrait');
+    expect(content).toContain('Extraction terminée');
     expect(content).toContain('0 chunks');
   });
 
