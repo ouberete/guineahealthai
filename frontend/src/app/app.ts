@@ -5,20 +5,14 @@ import { AuthService } from './auth.service';
 import { Sidebar, ChatHistoryItem } from './sidebar';
 import { Composer } from './composer';
 import { ChatWelcome } from './chat-welcome';
+import { ChatMessage, ChatMessageData } from './chat-message';
 import { ChatApiService, Source } from './chat-api.service';
 
-type Message = {
-  id: number;
-  role: 'assistant' | 'user';
-  content: string;
-  time: string;
-  sources?: Source[];
-  grounded?: boolean;
-};
+
 
 @Component({
   selector: 'app-chat-page',
-  imports: [FormsModule, RouterLink, Sidebar, Composer, ChatWelcome],
+  imports: [FormsModule, RouterLink, Sidebar, Composer, ChatWelcome, ChatMessage],
   templateUrl: './app.html',
   styleUrl: './app.scss',
 })
@@ -26,13 +20,13 @@ export class App {
   private readonly chatApi = inject(ChatApiService);
   protected readonly auth = inject(AuthService);
   private nextId = Date.now();
-  private readonly conversationStore = new Map<number, Message[]>();
+  private readonly conversationStore = new Map<number, ChatMessageData[]>();
 
   protected readonly draft = signal('');
   protected readonly isSending = signal(false);
   protected readonly activeConversationId = signal(this.createId());
   protected readonly conversations = signal<ChatHistoryItem[]>([]);
-  protected readonly messages = signal<Message[]>([this.welcomeMessage()]);
+  protected readonly messages = signal<ChatMessageData[]>([this.welcomeMessage()]);
 
   constructor() {
     this.conversationStore.set(this.activeConversationId(), this.messages());
@@ -134,7 +128,7 @@ export class App {
     this.updateConversationTitle(conversationId, current);
   }
 
-  private updateConversationTitle(conversationId: number, messages: Message[]): void {
+  private updateConversationTitle(conversationId: number, messages: ChatMessageData[]): void {
     const firstQuestion = messages.find((message) => message.role === 'user')?.content;
     if (!firstQuestion) return;
 
