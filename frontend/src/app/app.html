@@ -37,10 +37,6 @@
         <app-chat-welcome (suggestionSelected)="useSuggestion($event)" />
       }
 
-
-
-
-
       <div class="message-list" aria-live="polite">
         @for (message of messages(); track message.id) {
           <app-chat-message [message]="message" />
@@ -52,8 +48,6 @@
           </div>
         }
       </div>
-
-
     </section>
 
     <app-composer
