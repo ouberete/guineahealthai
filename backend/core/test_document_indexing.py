@@ -33,6 +33,7 @@ class ApprovedSourceIndexingTests(TestCase):
         self.assertGreater(len(chunks), 1)
         self.assertTrue(all(chunk.page_start == 1 and chunk.page_end == 1 for chunk in chunks))
         self.assertTrue(all(len(chunk.embedding) == 1024 for chunk in chunks))
+        self.assertTrue(all(chunk.embedding_model == 'bge-m3:latest' for chunk in chunks))
         self.assertFalse(SourceChunk.objects.filter(source=self.draft).exists())
         self.assertEqual(sum(len(args.args[0]) for args in embed.call_args_list), len(chunks))
 
