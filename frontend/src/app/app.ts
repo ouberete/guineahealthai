@@ -8,8 +8,6 @@ import { ChatWelcome } from './chat-welcome';
 import { ChatMessage, ChatMessageData } from './chat-message';
 import { ChatApiService } from './chat-api.service';
 
-
-
 @Component({
   selector: 'app-chat-page',
   imports: [FormsModule, RouterLink, Sidebar, Composer, ChatWelcome, ChatMessage],
