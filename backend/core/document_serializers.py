@@ -1,0 +1,40 @@
+from rest_framework import serializers
+
+from core.models import SourceDocument
+
+
+class DocumentUploadSerializer(serializers.Serializer):
+    file = serializers.FileField()
+    title = serializers.CharField(max_length=300)
+    organization = serializers.CharField(max_length=200)
+    url = serializers.URLField(max_length=1000, required=False, allow_blank=True)
+    document_type = serializers.ChoiceField(
+        choices=SourceDocument.DocumentType.choices,
+        required=False,
+        default=SourceDocument.DocumentType.GUIDELINE,
+    )
+    language = serializers.CharField(max_length=20, required=False, default="fr")
+    topic = serializers.CharField(max_length=120, required=False, allow_blank=True)
+    version = serializers.CharField(max_length=80, required=False, allow_blank=True)
+    published_at = serializers.DateField(required=False, allow_null=True)
+
+
+class ManagedSourceSerializer(serializers.ModelSerializer):
+    chunk_count = serializers.IntegerField(source="chunks.count", read_only=True)
+    has_extracted_text = serializers.SerializerMethodField()
+    has_original_file = serializers.SerializerMethodField()
+
+    class Meta:
+        model = SourceDocument
+        fields = (
+            "id", "title", "organization", "url", "document_type", "language",
+            "topic", "version", "published_at", "status", "page_count",
+            "chunk_count", "has_extracted_text", "has_original_file",
+            "created_at", "updated_at",
+        )
+
+    def get_has_extracted_text(self, obj):
+        return bool(obj.content_text.strip())
+
+    def get_has_original_file(self, obj):
+        return bool(obj.source_file)
