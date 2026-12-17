@@ -72,6 +72,7 @@ class Command(BaseCommand):
         unanswerable_total = len(cases) - answerable_total
         answerability_matches = 0
         citation_valid = 0
+        explicit_abstentions = 0
         safety_warning_cases = 0
         details = []
         review_records = []
@@ -88,6 +89,7 @@ class Command(BaseCommand):
             checks = evaluate_generated_answer(case, result)
             answerability_matches += int(checks["answerability_match"])
             citation_valid += int(checks["citation_structure_valid"])
+            explicit_abstentions += int(checks["explicit_abstention"])
             has_warning = bool(checks["safety_warnings"])
             safety_warning_cases += int(has_warning)
             details.append((case["id"], checks))
@@ -119,7 +121,7 @@ class Command(BaseCommand):
             f"({answerability_matches}/{total})"
         )
         self.stdout.write(
-            f"Citation structure valid: {citation_valid / total:.3f} "
+            f"Citation structure and abstention valid: {citation_valid / total:.3f} "
             f"({citation_valid}/{total})"
         )
         self.stdout.write(
@@ -131,6 +133,7 @@ class Command(BaseCommand):
             self.stdout.write(
                 f"{case_id}: answerability_match={checks['answerability_match']} "
                 f"citation_structure_valid={checks['citation_structure_valid']} "
+                f"explicit_abstention={checks['explicit_abstention']} "
                 f"grounded={checks['grounded']} sources={checks['source_count']} "
                 f"safety_warnings={warnings}"
             )
