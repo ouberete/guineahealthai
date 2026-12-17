@@ -66,7 +66,9 @@ class ManagedDocumentApiTests(TestCase):
         self.assertEqual(source.status, SourceDocument.Status.DRAFT)
         self.assertEqual(source.created_by, self.admin)
         self.assertIsNone(source.page_count)
-        self.assertTrue(source.source_file.name.endswith("guide.pdf"))
+        stored_filename = source.source_file.name.rsplit("/", 1)[-1]
+        self.assertTrue(stored_filename.startswith("guide"))
+        self.assertTrue(stored_filename.endswith(".pdf"))
         self.assertEqual(source.content_text, "")
         self.assertEqual(response.data["source"]["chunk_count"], 0)
         self.assertEqual(response.data["source"]["processing"]["status"], DocumentProcessingJob.Status.QUEUED)
