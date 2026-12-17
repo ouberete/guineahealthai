@@ -22,6 +22,7 @@ export class DocumentManagementPage {
   protected readonly uploading = signal(false);
   protected readonly selectedFile = signal<File | null>(null);
   protected readonly activeFilter = signal('all');
+  protected readonly vectorizingIds = signal<string[]>([]);
 
   protected title = '';
   protected organization = '';
@@ -132,6 +133,45 @@ export class DocumentManagementPage {
         this.uploadError.set(error.error?.detail || 'La relance du traitement a échoué.');
       },
     });
+  }
+
+  protected startVectorization(item: ManagedSource): void {
+    if (item.status !== 'approved' || item.chunk_count < 1 || this.isVectorizing(item)) return;
+    if (item.vectorization?.status === 'queued' || item.vectorization?.status === 'running') return;
+    this.vectorizingIds.update((ids) => [...ids, item.id]);
+    this.uploadError.set('');
+    this.successMessage.set('');
+    this.documents.vectorize(item.id).subscribe({
+      next: (response) => {
+        this.successMessage.set(response.detail);
+        this.load();
+      },
+      error: (error: HttpErrorResponse) => {
+        this.uploadError.set(error.error?.detail || 'La vectorisation n’a pas pu être mise en file.');
+      },
+      complete: () => {
+        this.vectorizingIds.update((ids) => ids.filter((id) => id !== item.id));
+      },
+    });
+  }
+
+  protected isVectorizing(item: ManagedSource): boolean {
+    return this.vectorizingIds().includes(item.id);
+  }
+
+  protected vectorizationLabel(item: ManagedSource): string {
+    const state = item.vectorization;
+    if (!state) return item.vectorized_chunk_count > 0 ? 'Indexation partielle' : 'Non vectorisé';
+    if (state.status === 'queued') return 'En attente de vectorisation';
+    if (state.status === 'running') return `Vectorisation · ${state.processed_chunks}/${state.total_chunks}`;
+    if (state.status === 'failed') return 'Échec de vectorisation';
+    return 'Vectorisation terminée';
+  }
+
+  protected vectorizationPercent(item: ManagedSource): number {
+    const state = item.vectorization;
+    if (!state || state.total_chunks < 1) return 0;
+    return Math.min(100, Math.round((state.processed_chunks / state.total_chunks) * 100));
   }
 
   protected processingLabel(item: ManagedSource): string {
