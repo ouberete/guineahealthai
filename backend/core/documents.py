@@ -108,3 +108,54 @@ def import_pdf(*, uploaded_file, metadata, created_by):
             source.source_file.storage.delete(source.source_file.name)
         raise
     return source
+
+
+
+def queue_pdf_import(*, uploaded_file, metadata, created_by):
+    """Persist the original PDF and enqueue extraction without blocking the request."""
+    import hashlib
+
+    from django.core.files.base import ContentFile
+
+    from core.models import DocumentProcessingJob
+
+    content = uploaded_file.read()
+    if not content or len(content) > MAX_FILE_BYTES:
+        raise DocumentImportError("Le PDF doit faire entre 1 octet et 25 Mio.")
+    if not content.startswith(b"%PDF-"):
+        raise DocumentImportError("Le fichier ne possède pas une signature PDF valide.")
+
+    title = metadata["title"].strip()
+    organization = metadata["organization"].strip()
+    if not title or len(title) > 300:
+        raise DocumentImportError("Le titre est obligatoire et limité à 300 caractères.")
+    if not organization or len(organization) > 200:
+        raise DocumentImportError("L'organisme est obligatoire et limité à 200 caractères.")
+
+    digest = hashlib.sha256(content).hexdigest()
+    if SourceDocument.objects.filter(file_sha256=digest).exists():
+        raise DocumentImportError("Ce fichier a déjà été importé (SHA-256 identique).")
+
+    source = SourceDocument(
+        title=title,
+        organization=organization,
+        url=metadata.get("url", "").strip(),
+        document_type=metadata.get("document_type", SourceDocument.DocumentType.GUIDELINE),
+        language=metadata.get("language", "fr").strip(),
+        topic=metadata.get("topic", "").strip(),
+        version=metadata.get("version", "").strip(),
+        published_at=metadata.get("published_at"),
+        file_sha256=digest,
+        status=SourceDocument.Status.DRAFT,
+        created_by=created_by,
+    )
+    try:
+        with transaction.atomic():
+            source.source_file.save(uploaded_file.name, ContentFile(content), save=False)
+            source.save()
+            job = DocumentProcessingJob.objects.create(source=source, created_by=created_by)
+    except Exception:
+        if source.source_file:
+            source.source_file.storage.delete(source.source_file.name)
+        raise
+    return source, job
