@@ -2,7 +2,7 @@ from django.db import transaction
 from django.utils import timezone
 
 from core.models import SourceChunk, SourceDocument, VectorizationChunk, VectorizationJob
-from core.rag.ollama import EMBEDDING_DIMENSIONS, OLLAMA_EMBED_MODEL, OllamaError, embed_texts
+from core.rag.ollama import EMBEDDING_DIMENSIONS, OllamaError, embed_texts
 
 
 MAX_BATCH_SIZE = 64
@@ -28,7 +28,7 @@ def process_vectorization_job(job_id):
         )
         if len(chunks) != len(batch_ids):
             raise ValueError("Un ou plusieurs chunks ont disparu pendant la vectorisation.")
-        vectors = embed_texts([chunk.content for chunk in chunks])
+        vectors = embed_texts([chunk.content for chunk in chunks], model=job.model_name)
         if len(vectors) != len(chunks) or any(
             not isinstance(vector, list) or len(vector) != EMBEDDING_DIMENSIONS
             for vector in vectors
