@@ -29,8 +29,8 @@ describe('EmailVerificationPage', () => {
   }
 
   it('verifies the address using the uid and token from the link', async () => {
-    auth = { verifyEmail: vi.fn().mockReturnValue(of({ detail: 'Adresse confirmée.' })) };
     const page = await setup({ uid: 'abc', token: 'valid-token' });
+    auth.verifyEmail.mockReturnValue(of({ detail: 'Adresse confirmée.' }));
     page.ngOnInit();
 
     expect(auth.verifyEmail).toHaveBeenCalledWith({ uid: 'abc', token: 'valid-token' });
