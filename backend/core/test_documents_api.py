@@ -68,7 +68,8 @@ class ManagedDocumentApiTests(TestCase):
         self.assertIsNone(source.page_count)
         self.assertTrue(source.source_file.name.endswith("guide.pdf"))
         self.assertEqual(source.content_text, "")
-        self.assertEqual(response.data["source"]["chunk_count"], 0)\n        self.assertEqual(response.data["source"]["processing"]["status"], DocumentProcessingJob.Status.QUEUED)
+        self.assertEqual(response.data["source"]["chunk_count"], 0)
+        self.assertEqual(response.data["source"]["processing"]["status"], DocumentProcessingJob.Status.QUEUED)
         self.assertFalse(response.data["source"]["has_extracted_text"])
 
     @patch("core.documents.PdfReader", FakeReader)
