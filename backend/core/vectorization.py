@@ -1,3 +1,5 @@
+import hashlib
+
 from django.db import transaction
 from django.utils import timezone
 
@@ -38,7 +40,12 @@ def process_vectorization_job(job_id):
             )
 
         VectorizationChunk.objects.bulk_create([
-            VectorizationChunk(job_id=job.id, source_chunk_id=chunk.id, embedding=vector)
+            VectorizationChunk(
+                job_id=job.id,
+                source_chunk_id=chunk.id,
+                embedding=vector,
+                content_sha256=hashlib.sha256(chunk.content.encode('utf-8')).hexdigest(),
+            )
             for chunk, vector in zip(chunks, vectors)
         ])
         VectorizationJob.objects.filter(pk=job.id, status=VectorizationJob.Status.RUNNING).update(
@@ -57,12 +64,16 @@ def process_vectorization_job(job_id):
         current_chunks = list(
             SourceChunk.objects.filter(source=source).order_by("chunk_index")
         )
-        staged_by_chunk = {item.source_chunk_id: item.embedding for item in staged}
+        staged_by_chunk = {item.source_chunk_id: item for item in staged}
         if len(staged) != locked_job.total_chunks or set(staged_by_chunk) != {chunk.id for chunk in current_chunks}:
             raise ValueError("La vérification finale des vecteurs n'est pas cohérente.")
 
         for chunk in current_chunks:
-            chunk.embedding = staged_by_chunk[chunk.id]
+            staged_vector = staged_by_chunk[chunk.id]
+            current_fingerprint = hashlib.sha256(chunk.content.encode('utf-8')).hexdigest()
+            if staged_vector.content_sha256 != current_fingerprint:
+                raise ValueError('Le contenu d’un chunk a changé pendant la vectorisation.')
+            chunk.embedding = staged_vector.embedding
         SourceChunk.objects.bulk_update(current_chunks, ["embedding"])
 
         locked_job.status = VectorizationJob.Status.SUCCEEDED
