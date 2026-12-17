@@ -63,7 +63,7 @@ Les nouveaux embeddings sont d'abord stockés dans une table temporaire liée à
 
 Le remplacement de tous les vecteurs et le passage de la tâche à `succeeded` se font dans une même transaction. En cas d'erreur Ollama ou d'incohérence, les embeddings actifs précédents sont conservés et les vecteurs temporaires de la tentative sont supprimés. Une nouvelle tentative crée une tâche distincte.
 
-Le modèle d'embedding est enregistré au moment de la mise en file et transmis explicitement à Ollama lors du traitement, afin qu'un changement de configuration entre-temps ne modifie pas silencieusement le modèle utilisé par une tâche déjà créée.
+Le modèle d'embedding est enregistré au moment de la mise en file et transmis explicitement à Ollama lors du traitement. Chaque chunk actif conserve également le nom du modèle qui a produit son vecteur ; la recherche RAG ne compare que les vecteurs du modèle configuré. La migration attribue aux anciens vecteurs le modèle historique du projet, `bge-m3:latest`.
 
 ## Limites restantes
 
