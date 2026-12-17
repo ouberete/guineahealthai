@@ -1,7 +1,7 @@
 <main class="home-page">
   <header class="home-header">
     <a class="brand" routerLink="/"><span class="brand-symbol">G<span>+</span></span><span>Guinea Health <b>AI</b></span></a>
-    <nav><a class="nav-link" href="#approche">Notre approche</a><a class="nav-link" routerLink="/assistant">Assistant santé</a>
+    <nav><a class="nav-link" href="#approche">Notre approche</a><a class="nav-link" routerLink="/assistant">Assistant santé</a><a class="nav-link" routerLink="/sources">Sources de référence</a>
       @if (auth.user(); as user) {
         <a class="nav-account" routerLink="/profil">{{ user.first_name || 'Mon compte' }}</a>
       } @else {
@@ -36,5 +36,5 @@
     </div>
   </section>
 
-  <footer class="home-footer"><span>Guinea Health <b>AI</b></span><span>Prototype en développement · Guinée</span><a routerLink="/assistant">Accéder à l’assistant →</a></footer>
+  <footer class="home-footer"><span>Guinea Health <b>AI</b></span><span>Prototype en développement · Guinée</span><a routerLink="/sources">Consulter les sources →</a></footer>
 </main>
