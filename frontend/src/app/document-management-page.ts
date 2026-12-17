@@ -136,6 +136,6 @@ export class DocumentManagementPage {
       publication: 'Publication',
       patient_info: 'Information patient',
       other: 'Autre document',
-    })[type] ?? type;
+    } as Record<string, string>)[type] ?? type;
   }
 }
