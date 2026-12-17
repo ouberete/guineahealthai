@@ -25,8 +25,8 @@ def process_document_job(job_id):
         source = job.source
         job.step = DocumentProcessingJob.Step.EXTRACTING
         job.save(update_fields=["step", "updated_at"])
-        file_name = source.source_file.name
-        file_bytes = source.source_file.storage.open(file_name, "rb").read()
+        with source.source_file.open("rb") as original_file:
+            file_bytes = original_file.read()
 
     if not file_bytes.startswith(b"%PDF-") or len(file_bytes) > MAX_FILE_BYTES:
         raise ValueError("Le fichier stocké n'est pas un PDF valide ou dépasse 25 Mio.")
