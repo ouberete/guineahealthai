@@ -22,7 +22,8 @@ class DocumentUploadSerializer(serializers.Serializer):
 class ManagedSourceSerializer(serializers.ModelSerializer):
     chunk_count = serializers.SerializerMethodField()
     has_extracted_text = serializers.SerializerMethodField()
-    has_original_file = serializers.SerializerMethodField()\n    processing = serializers.SerializerMethodField()
+    has_original_file = serializers.SerializerMethodField()
+    processing = serializers.SerializerMethodField()
 
     class Meta:
         model = SourceDocument
