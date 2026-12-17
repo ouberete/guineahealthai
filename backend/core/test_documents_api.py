@@ -5,7 +5,7 @@ from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import TestCase, override_settings
 from rest_framework.test import APIClient
 
-from core.models import SourceDocument
+from core.models import DocumentProcessingJob, SourceDocument
 
 
 class FakePage:
@@ -58,7 +58,7 @@ class ManagedDocumentApiTests(TestCase):
         self.assertIn(self.upload().status_code, (401, 403))
 
     @patch("core.documents.PdfReader", FakeReader)
-    def test_staff_can_upload_pdf_and_document_stays_draft(self):
+    def test_staff_upload_is_queued_and_document_stays_draft(self):
         self.client.force_authenticate(user=self.admin)
         response = self.upload()
         self.assertEqual(response.status_code, 201)
@@ -74,7 +74,7 @@ class ManagedDocumentApiTests(TestCase):
     @patch("core.documents.PdfReader", FakeReader)
     def test_duplicate_upload_is_rejected(self):
         self.client.force_authenticate(user=self.admin)
-        self.assertEqual(self.upload().status_code, 201)
+        self.assertEqual(self.upload().status_code, 202)
         duplicate = self.upload()
         self.assertEqual(duplicate.status_code, 400)
         self.assertIn("déjà été importé", duplicate.data["detail"])
