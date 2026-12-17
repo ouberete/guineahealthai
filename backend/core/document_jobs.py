@@ -39,7 +39,7 @@ class DocumentProcessingJob(models.Model):
 
     class Meta:
         ordering = ["created_at"]
-        indexes = [models.Index(fields=["status", "created_at"])]
+        indexes = [models.Index(fields=["status", "created_at"], name="docjob_status_created_idx")]
 
     def __str__(self):
         return f"{self.source.title} — {self.get_status_display()}"
