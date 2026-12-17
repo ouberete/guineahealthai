@@ -8,6 +8,7 @@ export type Account = {
   first_name: string;
   last_name: string;
   date_joined: string;
+  is_staff: boolean;
 };
 
 type AccountResponse = { user: Account };
