@@ -41,7 +41,7 @@ Après revue humaine des cas et approbation explicite (`review_status: approved_
 docker compose exec backend python manage.py evaluate_rag_answers
 ```
 
-Cette commande appelle le modèle de génération et mesure l'accord sur le caractère répondable, la structure des citations et quelques avertissements de sécurité fondés sur des motifs textuels limités. Elle est en lecture seule et peut consommer du temps et des ressources du modèle.
+Cette commande appelle le modèle de génération et mesure l'accord sur le caractère répondable, la structure des citations, le respect du message d'abstention explicite lorsque la réponse n'est pas vérifiable, ainsi que quelques avertissements de sécurité fondés sur des motifs textuels limités en français et en anglais. Ces motifs ne constituent pas un classificateur de sécurité médicale et peuvent manquer des formulations dangereuses ou signaler des faux positifs. Elle est en lecture seule et peut consommer du temps et des ressources du modèle.
 
 ### Export d'une grille de revue humaine, affirmation par affirmation
 
