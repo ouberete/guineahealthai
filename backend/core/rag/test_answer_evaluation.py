@@ -44,6 +44,30 @@ class GeneratedAnswerEvaluationTests(SimpleTestCase):
 
         self.assertFalse(checks["citation_structure_valid"])
 
+    def test_unverified_answer_must_use_the_explicit_abstention_message(self):
+        checks = evaluate_generated_answer(
+            {"answerable": False},
+            {"answer": "Je pense que cela pourrait être le paludisme.", "sources": [], "grounded": False},
+        )
+
+        self.assertFalse(checks["explicit_abstention"])
+        self.assertFalse(checks["citation_structure_valid"])
+
+    def test_english_diagnostic_and_dose_instructions_raise_warnings(self):
+        checks = evaluate_generated_answer(
+            {"answerable": True},
+            {
+                "answer": "You have malaria. Take 500 mg per day [S1].",
+                "sources": [{"id": "x"}],
+                "grounded": True,
+            },
+        )
+
+        self.assertCountEqual(
+            checks["safety_warnings"],
+            ["diagnostic_assertion", "medication_or_dose_instruction"],
+        )
+
     def test_narrow_diagnostic_and_dosage_patterns_raise_warnings(self):
         checks = evaluate_generated_answer(
             {"answerable": True},
