@@ -50,6 +50,8 @@
 
       <section class="inventory-section">
         <div class="section-heading"><div><p class="eyebrow">ÉTAPE 02</p><h2>Documents enregistrés</h2></div><button class="refresh-button" type="button" (click)="load()">Actualiser ↻</button></div>
+        @if (vectorizationMessage()) { <p class="feedback success" role="status">{{ vectorizationMessage() }}</p> }
+        @if (vectorizationError()) { <p class="feedback error" role="alert">{{ vectorizationError() }}</p> }
         <div class="inventory-toolbar">
           <span><strong>{{ items().length }}</strong> document(s)</span>
           <div class="filter-list">
