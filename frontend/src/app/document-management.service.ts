@@ -1,7 +1,7 @@
 import { HttpClient } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 
-export type ManagedSource = {
+export type ProcessingState = {\n  status: 'queued' | 'running' | 'succeeded' | 'failed';\n  step: string;\n  attempts: number;\n  error_message: string;\n  started_at?: string | null;\n  finished_at?: string | null;\n};\n\nexport type ManagedSource = {
   id: string;
   title: string;
   organization: string;
@@ -15,7 +15,7 @@ export type ManagedSource = {
   page_count: number | null;
   chunk_count: number;
   has_extracted_text: boolean;
-  has_original_file: boolean;
+  has_original_file: boolean;\n  processing?: ProcessingState | null;
   created_at: string;
   updated_at: string;
 };
@@ -40,7 +40,7 @@ export class DocumentManagementService {
     return this.http.get<ManagedSource[]>('/api/manage/documents/');
   }
 
-  upload(document: UploadDocument) {
+  retry(sourceId: string) {\n    return this.http.post<{ detail: string; processing: ProcessingState }>(\n      `/api/manage/documents/${sourceId}/retry/`, {},\n    );\n  }\n\n  upload(document: UploadDocument) {
     const body = new FormData();
     body.append('file', document.file);
     body.append('title', document.title);
