@@ -1,0 +1,80 @@
+<main class="document-page">
+  <header class="document-header">
+    <a class="brand" routerLink="/"><span class="brand-symbol">G<span>+</span></span><span>Guinea Health <b>AI</b></span></a>
+    <nav><a routerLink="/">Accueil</a><a routerLink="/assistant">Assistant</a><a routerLink="/sources">Sources publiques</a></nav>
+  </header>
+
+  <section class="document-content">
+    <a class="back-link" routerLink="/">← Retour à l’accueil</a>
+    <div class="page-intro">
+      <p class="eyebrow">ESPACE D’ADMINISTRATION</p>
+      <h1>Gestion documentaire.</h1>
+      <p>Importez les documents de référence et suivez leur préparation technique avant leur mise à disposition de l’assistant.</p>
+    </div>
+
+    @if (loadingError()) {
+      <section class="access-state" role="alert">
+        <span class="access-icon">!</span>
+        <h2>Accès indisponible</h2>
+        <p>{{ loadingError() }}</p>
+        <button type="button" (click)="load()">Réessayer</button>
+      </section>
+    } @else {
+      <section class="upload-section">
+        <div class="section-heading"><div><p class="eyebrow">ÉTAPE 01</p><h2>Importer un document</h2></div><span class="file-limit">PDF · 25 Mio maximum</span></div>
+        <form class="upload-form" (submit)="submitUpload($event)">
+          <label class="file-drop">
+            <input type="file" accept="application/pdf,.pdf" (change)="onFileSelected($event)" />
+            <span class="file-icon">↑</span>
+            <span class="file-copy"><strong>{{ selectedFile()?.name || 'Choisir un fichier PDF' }}</strong><small>{{ selectedFile() ? 'Fichier prêt à être importé' : 'Le fichier original sera conservé avec le document.' }}</small></span>
+            <span class="file-action">Parcourir</span>
+          </label>
+          <div class="form-grid">
+            <label class="field field-wide"><span>Titre du document <i>*</i></span><input name="title" [(ngModel)]="title" required maxlength="300" placeholder="Ex. Guide national de prise en charge…"></label>
+            <label class="field"><span>Organisme émetteur <i>*</i></span><input name="organization" [(ngModel)]="organization" required maxlength="200" placeholder="Ex. Organisation mondiale de la Santé"></label>
+            <label class="field"><span>Type de document</span><select name="documentType" [(ngModel)]="documentType"><option value="guideline">Recommandation</option><option value="publication">Publication</option><option value="patient_info">Information patient</option><option value="other">Autre</option></select></label>
+            <label class="field"><span>Thématique</span><input name="topic" [(ngModel)]="topic" maxlength="120" placeholder="Ex. Paludisme"></label>
+            <label class="field"><span>Langue</span><select name="language" [(ngModel)]="language"><option value="fr">Français</option><option value="en">Anglais</option><option value="pt">Portugais</option></select></label>
+            <label class="field"><span>Version</span><input name="version" [(ngModel)]="version" maxlength="80" placeholder="Ex. 2025"></label>
+            <label class="field"><span>Date de publication</span><input type="date" name="publishedAt" [(ngModel)]="publishedAt"></label>
+            <label class="field field-wide"><span>URL de référence</span><input type="url" name="url" [(ngModel)]="url" maxlength="1000" placeholder="https://…"></label>
+          </div>
+          <div class="form-bottom">
+            <p>Le document sera importé en brouillon. Aucun contenu ne sera automatiquement approuvé ni indexé.</p>
+            <button type="submit" [disabled]="!selectedFile() || !title.trim() || !organization.trim() || uploading()">{{ uploading() ? 'Import en cours…' : 'Importer le document' }} <span>→</span></button>
+          </div>
+          @if (uploadError()) { <p class="feedback error" role="alert">{{ uploadError() }}</p> }
+          @if (successMessage()) { <p class="feedback success" role="status">{{ successMessage() }}</p> }
+        </form>
+      </section>
+
+      <section class="inventory-section">
+        <div class="section-heading"><div><p class="eyebrow">ÉTAPE 02</p><h2>Documents enregistrés</h2></div><button class="refresh-button" type="button" (click)="load()">Actualiser ↻</button></div>
+        <div class="inventory-toolbar">
+          <span><strong>{{ items().length }}</strong> document(s)</span>
+          <div class="filter-list">
+            @for (filter of filters; track filter.value) {
+              <button type="button" [class.active]="activeFilter() === filter.value" [attr.aria-pressed]="activeFilter() === filter.value" (click)="activeFilter.set(filter.value)">{{ filter.label }}</button>
+            }
+          </div>
+        </div>
+        @if (loading()) {
+          <div class="loading-state" role="status">Chargement des documents…</div>
+        } @else if (visibleItems.length) {
+          <div class="document-list">
+            @for (item of visibleItems; track item.id) {
+              <article class="document-row">
+                <div class="document-symbol">PDF</div>
+                <div class="document-details"><h3>{{ item.title }}</h3><p>{{ item.organization }} <span>·</span> {{ typeLabel(item.document_type) }}</p><div class="document-meta"><span>{{ item.page_count ?? '—' }} pages</span><span>{{ item.chunk_count }} chunks</span><span>{{ item.has_extracted_text ? 'Texte extrait' : 'Texte absent' }}</span><span>{{ item.created_at | date:'dd/MM/yyyy' }}</span></div></div>
+                <div class="document-status"><span class="status-pill" [class]="'status-pill ' + item.status">{{ statusLabel(item.status) }}</span><small>{{ item.chunk_count > 0 ? 'Indexation présente' : 'Non indexé' }}</small></div>
+              </article>
+            }
+          </div>
+        } @else {
+          <div class="empty-state"><h3>{{ items().length ? 'Aucun document dans cette catégorie.' : 'Aucun document importé pour le moment.' }}</h3><p>Les documents ajoutés apparaîtront ici avec leur état de traitement.</p></div>
+        }
+      </section>
+    }
+  </section>
+  <footer class="document-footer"><span>Guinea Health <b>AI</b></span><span>Gestion technique des documents · Prototype en développement</span></footer>
+</main>
