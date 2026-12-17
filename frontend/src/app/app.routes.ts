@@ -7,6 +7,8 @@ import { HomePage } from './home-page';
 import { PasswordPage } from './password-page';
 import { ProfilePage } from './profile-page';
 import { SourceLibraryPage } from './source-library-page';
+import { DocumentManagementPage } from './document-management-page';
+import { adminGuard } from './admin.guard';
 import { authGuard } from './auth.guard';
 
 export const routes: Routes = [
