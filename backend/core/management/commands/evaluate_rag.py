@@ -6,7 +6,7 @@ from pgvector.django import CosineDistance
 
 from core.models import SourceChunk, SourceDocument
 from core.rag.ollama import EMBEDDING_DIMENSIONS, OllamaError, embed_texts
-from core.rag.retrieval import _max_cosine_distance
+from core.rag.retrieval import _max_cosine_distance, expand_context
 
 
 DEFAULT_DATASET = Path(__file__).resolve().parents[2] / "rag" / "evaluation_dataset.jsonl"
@@ -101,6 +101,7 @@ class Command(BaseCommand):
         abstentions = 0
         false_retrievals = 0
         complete_evidence_at_k = 0
+        expanded_complete_evidence = 0
         details = []
         for item, vector in zip(cases, vectors):
             matches = list(
@@ -111,6 +112,7 @@ class Command(BaseCommand):
                 .select_related("source")
                 .order_by("distance")[:k]
             )
+            expanded_matches = expand_context(matches) if matches else []
             if item["answerable"]:
                 rank = None
                 page_first_ranks = {}
@@ -134,10 +136,24 @@ class Command(BaseCommand):
                     hit_at_k += 1
                 if complete_rank is not None:
                     complete_evidence_at_k += 1
+                expanded_pages = {
+                    page
+                    for chunk in expanded_matches
+                    if chunk.source.title == item["source_title"]
+                    for page in (
+                        range(chunk.page_start, chunk.page_end + 1)
+                        if chunk.page_start is not None and chunk.page_end is not None
+                        else []
+                    )
+                }
+                expanded_complete = set(required_pages).issubset(expanded_pages)
+                if expanded_complete:
+                    expanded_complete_evidence += 1
                 reciprocal_ranks.append(1.0 / rank if rank is not None else 0.0)
                 details.append((
                     item["id"],
-                    f"rank={rank or '-'} complete_evidence_rank={complete_rank or '-'}",
+                    f"rank={rank or '-'} complete_evidence_rank={complete_rank or '-'} "
+                    f"expanded_complete={expanded_complete} expanded_chunks={len(expanded_matches)}",
                     len(matches),
                 ))
             else:
@@ -163,6 +179,10 @@ class Command(BaseCommand):
             f"CompleteEvidence@{k}: {complete_evidence_at_k / answerable_count:.3f} "
             f"({complete_evidence_at_k}/{answerable_count})"
         )
+        self.stdout.write(
+            f"ExpandedCompleteEvidence@{k}: {expanded_complete_evidence / answerable_count:.3f} "
+            f"({expanded_complete_evidence}/{answerable_count})"
+        )
         if unanswerable_count:
             self.stdout.write(
                 f"Retrieval abstention rate: {abstentions / unanswerable_count:.3f} "
@@ -176,6 +196,8 @@ class Command(BaseCommand):
         for case_id, result, retrieved_count in details:
             self.stdout.write(f"{case_id}: {result} retrieved={retrieved_count}")
         self.stdout.write(self.style.WARNING(
+            "ExpandedCompleteEvidence measures page coverage after the same adjacent-chunk "
+            "expansion used by production retrieval; it does not establish that the text entails the answer. "
             "Results depend on the approved dataset, corpus and distance threshold. "
             "Retrieval abstention is only a proxy; it does not test answer-generation abstention, "
             "clinical correctness, citation support or medical safety."
