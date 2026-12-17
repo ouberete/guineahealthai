@@ -53,3 +53,11 @@ class AdjacentChunkExpansionTests(SimpleTestCase):
         result = _merge_adjacent_chunks([anchor], [])
 
         self.assertEqual(result, [anchor])
+    def test_keeps_other_semantic_anchors_outside_expanded_windows(self):
+        first_anchor = self.make_chunk("doc-1", 1)
+        second_anchor = self.make_chunk("doc-1", 8)
+        nearby = [self.make_chunk("doc-1", index) for index in range(3)]
+
+        result = _merge_adjacent_chunks([first_anchor, second_anchor], nearby)
+
+        self.assertEqual([chunk.chunk_index for chunk in result], [0, 1, 2, 8])
