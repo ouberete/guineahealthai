@@ -57,6 +57,7 @@ class VectorizationChunk(models.Model):
     job = models.ForeignKey(VectorizationJob, on_delete=models.CASCADE, related_name="staged_vectors")
     source_chunk = models.ForeignKey("core.SourceChunk", on_delete=models.CASCADE)
     embedding = VectorField(dimensions=1024)
+    content_sha256 = models.CharField(max_length=64)
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
