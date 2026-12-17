@@ -14,6 +14,7 @@ from .api_views import (
     RegisterView,
     csrf_token,
 )
+from .document_api_views import ManagedSourceListView, ManagedSourceUploadView
 from .views import health
 
 urlpatterns = [
@@ -29,5 +30,7 @@ urlpatterns = [
     path("auth/password/reset/", PasswordResetRequestView.as_view(), name="auth-password-reset"),
     path("auth/password/reset/confirm/", PasswordResetConfirmView.as_view(), name="auth-password-reset-confirm"),
     path("sources/", ApprovedSourceListView.as_view(), name="approved-sources"),
+    path("manage/documents/", ManagedSourceListView.as_view(), name="managed-source-list"),
+    path("manage/documents/upload/", ManagedSourceUploadView.as_view(), name="managed-source-upload"),
     path("ask/", AskQuestionView.as_view(), name="ask-question"),
 ]
