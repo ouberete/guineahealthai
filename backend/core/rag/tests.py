@@ -7,6 +7,28 @@ from core.rag.answer import NO_SOURCE_ANSWER, answer_from_approved_sources
 from core.rag.chunking import split_text, split_text_with_pages
 
 
+class AnswerPromptPolicyTests(SimpleTestCase):
+    def test_prompt_requires_source_only_answers_and_local_non_fabrication(self):
+        from core.rag.answer import SYSTEM_PROMPT
+
+        self.assertIn("exclusivement les informations présentes", SYSTEM_PROMPT)
+        self.assertIn("N'invente aucune recommandation, source, adresse", SYSTEM_PROMPT)
+        self.assertIn("Respecte les dates, populations, définitions, unités et limites", SYSTEM_PROMPT)
+
+    def test_prompt_requires_direct_plain_language_and_claim_level_citations(self):
+        from core.rag.answer import SYSTEM_PROMPT
+
+        self.assertIn("Réponds dans la langue de la question", SYSTEM_PROMPT)
+        self.assertIn("Commence par répondre directement à la question", SYSTEM_PROMPT)
+        self.assertIn("chaque affirmation médicale importante juste après", SYSTEM_PROMPT)
+
+    def test_prompt_prioritizes_urgent_orientation_without_delaying_for_questions(self):
+        from core.rag.answer import SYSTEM_PROMPT
+
+        self.assertIn("prise en charge médicale urgente immédiatement", SYSTEM_PROMPT)
+        self.assertIn("sans retarder cette orientation par des questions", SYSTEM_PROMPT)
+
+
 class ChunkingTests(SimpleTestCase):
     def test_empty_text_returns_no_chunks(self):
         self.assertEqual(split_text("   "), [])
