@@ -6,7 +6,7 @@ import { Sidebar, ChatHistoryItem } from './sidebar';
 import { Composer } from './composer';
 import { ChatWelcome } from './chat-welcome';
 import { ChatMessage, ChatMessageData } from './chat-message';
-import { ChatApiService, Source } from './chat-api.service';
+import { ChatApiService } from './chat-api.service';
 
 
 
@@ -42,7 +42,7 @@ export class App {
     if (!question || this.isSending()) return;
 
     const conversationId = this.activeConversationId();
-    const userMessage: Message = {
+    const userMessage: ChatMessageData = {
       id: this.createId(),
       role: 'user',
       content: question,
@@ -111,7 +111,7 @@ export class App {
     this.draft.set('');
   }
 
-  private appendMessage(conversationId: number, message: Message): void {
+  private appendMessage(conversationId: number, message: ChatMessageData): void {
     const current = this.conversationStore.get(conversationId) ?? [];
     const updated = [...current, message];
     this.conversationStore.set(conversationId, updated);
@@ -139,7 +139,7 @@ export class App {
     });
   }
 
-  private welcomeMessage(): Message {
+  private welcomeMessage(): ChatMessageData {
     return {
       id: this.createId(),
       role: 'assistant',
