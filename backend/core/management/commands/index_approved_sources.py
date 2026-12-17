@@ -3,7 +3,7 @@ from django.db import transaction
 
 from core.models import SourceDocument, SourceChunk
 from core.rag.chunking import split_text_with_pages
-from core.rag.ollama import embed_texts, OllamaError
+from core.rag.ollama import embed_texts, OllamaError, OLLAMA_EMBED_MODEL
 
 
 class Command(BaseCommand):
@@ -49,6 +49,7 @@ class Command(BaseCommand):
                         page_start=page_start,
                         page_end=page_end,
                         embedding=vector,
+                        embedding_model=OLLAMA_EMBED_MODEL,
                     )
                     for index, ((piece, page_start, page_end), vector)
                     in enumerate(zip(pieces, vectors))
