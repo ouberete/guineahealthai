@@ -94,4 +94,4 @@ def retrieve_context(question: str, limit: int = 5):
         .select_related("source")
         .order_by("source_id", "chunk_index")
     )
-    return _merge_adjacent_chunks(expansion_anchors, adjacent_chunks)
+    return _merge_adjacent_chunks(anchors, adjacent_chunks)
