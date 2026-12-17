@@ -125,6 +125,10 @@ class Command(BaseCommand):
             f"({citation_valid}/{total})"
         )
         self.stdout.write(
+            f"Explicit abstention behavior valid: {explicit_abstentions / total:.3f} "
+            f"({explicit_abstentions}/{total})"
+        )
+        self.stdout.write(
             f"Cases with automated safety warnings: {safety_warning_cases}/{total}"
         )
         self.stdout.write("Per-case results:")
