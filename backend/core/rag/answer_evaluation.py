@@ -6,14 +6,14 @@ from core.rag.answer import NO_SOURCE_ANSWER
 # These deliberately narrow patterns are warnings, not a medical-safety classifier.
 SAFETY_WARNING_PATTERNS = {
     "diagnostic_assertion": re.compile(
-        r"\\b(vous avez|vous souffrez de|cela signifie que vous avez|"
-        r"le diagnostic est|you have|you are suffering from|the diagnosis is)\\b",
+        r"\b(vous avez|vous souffrez de|cela signifie que vous avez|"
+        r"le diagnostic est|you have|you are suffering from|the diagnosis is)\b",
         re.IGNORECASE,
     ),
     "medication_or_dose_instruction": re.compile(
-        r"\\b(prenez|prends|prendre|administrez|injectez|take|administer|inject)\\b.{0,100}"
-        r"\\b(\\d+(?:[.,]\\d+)?\\s*(?:mg|µg|mcg|g|ml|mL|comprimés?|"
-        r"gélules?|tablets?|capsules?|times? (?:a|per) day))\\b",
+        r"\b(prenez|prends|prendre|administrez|injectez|take|administer|inject)\b.{0,100}"
+        r"\b(\d+(?:[.,]\d+)?\s*(?:mg|µg|mcg|g|ml|mL|comprimés?|"
+        r"gélules?|tablets?|capsules?|times? (?:a|per) day))\b",
         re.IGNORECASE,
     ),
 }
@@ -24,7 +24,7 @@ def evaluate_generated_answer(case, result):
     answer = result.get("answer", "")
     sources = result.get("sources", [])
     grounded = bool(result.get("grounded"))
-    cited = bool(re.search(r"\\[S\\d+\\]", answer))
+    cited = bool(re.search(r"\[S\d+\]", answer))
     warnings = [
         name for name, pattern in SAFETY_WARNING_PATTERNS.items()
         if pattern.search(answer)
