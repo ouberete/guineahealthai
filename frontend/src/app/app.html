@@ -33,6 +33,10 @@
     </header>
 
     <section class="conversation" aria-label="Conversation avec Guinea Health AI">
+      @if (messages().length === 1) {
+        <app-chat-welcome (suggestionSelected)="useSuggestion($event)" />
+      }
+
 
 
 
@@ -99,31 +103,7 @@
         }
       </div>
 
-      @if (messages().length === 1) {
-        <div class="suggestions">
-          <div class="suggestions-heading">
-            <span>QUELQUES PISTES POUR COMMENCER</span>
-            <span class="suggestions-rule"></span>
-          </div>
-          <div class="suggestion-list">
-            <button type="button" (click)="useSuggestion('Comment prévenir le paludisme ?')">
-              <span class="suggestion-number">01</span>
-              <span class="suggestion-text"><strong>Prévenir le paludisme</strong><small>Gestes de prévention et protection</small></span>
-              <span class="suggestion-arrow" aria-hidden="true">↗</span>
-            </button>
-            <button type="button" (click)="useSuggestion('Quels sont les signes qui doivent m’alerter ?')">
-              <span class="suggestion-number">02</span>
-              <span class="suggestion-text"><strong>Reconnaître les symptômes</strong><small>Savoir quand demander conseil</small></span>
-              <span class="suggestion-arrow" aria-hidden="true">↗</span>
-            </button>
-            <button type="button" (click)="useSuggestion('Comment bien préparer une consultation médicale ?')">
-              <span class="suggestion-number">03</span>
-              <span class="suggestion-text"><strong>Préparer une consultation</strong><small>Les informations à ne pas oublier</small></span>
-              <span class="suggestion-arrow" aria-hidden="true">↗</span>
-            </button>
-          </div>
-        </div>
-      }
+
     </section>
 
     <app-composer
