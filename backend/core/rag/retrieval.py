@@ -26,6 +26,34 @@ def _max_cosine_distance() -> float:
     return value
 
 
+def _merge_adjacent_chunks(anchors, adjacent_chunks):
+    """Merge neighboring chunks in document order without duplicates."""
+    chunks_by_position = {
+        (str(chunk.source_id), chunk.chunk_index): chunk
+        for chunk in adjacent_chunks
+    }
+    merged = []
+    seen = set()
+    for anchor_index, anchor in enumerate(anchors):
+        source_id = str(anchor.source_id)
+        if anchor_index < MAX_EXPANSION_ANCHORS:
+            indices = range(
+                max(0, anchor.chunk_index - ADJACENT_CHUNK_WINDOW),
+                anchor.chunk_index + ADJACENT_CHUNK_WINDOW + 1,
+            )
+        else:
+            indices = (anchor.chunk_index,)
+        for chunk_index in indices:
+            key = (source_id, chunk_index)
+            chunk = chunks_by_position.get(key)
+            if chunk is None and chunk_index == anchor.chunk_index:
+                chunk = anchor
+            if chunk is not None and key not in seen:
+                merged.append(chunk)
+                seen.add(key)
+    return merged
+
+
 def expand_context(anchors):
     """Add adjacent approved chunks around the strongest semantic matches.
 
@@ -55,32 +83,7 @@ def expand_context(anchors):
         .select_related("source")
         .order_by("source_id", "chunk_index")
     )
-    chunks_by_position = {
-        (str(chunk.source_id), chunk.chunk_index): chunk
-        for chunk in adjacent_chunks
-    }
-    merged = []
-    seen = set()
-
-    for anchor in anchors:
-        source_id = str(anchor.source_id)
-        if anchor in expansion_anchors:
-            indices = range(
-                max(0, anchor.chunk_index - ADJACENT_CHUNK_WINDOW),
-                anchor.chunk_index + ADJACENT_CHUNK_WINDOW + 1,
-            )
-        else:
-            indices = (anchor.chunk_index,)
-        for chunk_index in indices:
-            key = (source_id, chunk_index)
-            chunk = chunks_by_position.get(key)
-            if chunk is None and chunk_index == anchor.chunk_index:
-                chunk = anchor
-            if chunk is not None and key not in seen:
-                merged.append(chunk)
-                seen.add(key)
-
-    return merged
+    return _merge_adjacent_chunks(anchors, adjacent_chunks)
 
 
 def retrieve_context(question: str, limit: int = 5):
