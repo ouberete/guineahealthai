@@ -74,11 +74,11 @@
                     <progress class="vectorization-progress" [max]="item.vectorization?.total_chunks || 1" [value]="item.vectorization?.processed_chunks || 0"></progress>
                   }
                   @if (item.vectorization?.status === 'failed') {
-                    <small class="vectorization-error">{{ item.vectorization?.error_message }}</small>
+                    <small class="feedback error">{{ item.vectorization?.error_message }}</small>
                   }
                   @if (item.processing?.status === 'failed') { <button class="refresh-button" type="button" (click)="retryProcessing(item)">Relancer l’extraction</button> }
                   @if (item.status === 'approved' && item.chunk_count > 0) {
-                    <button class="vectorize-button" type="button" [disabled]="isVectorizing(item) || item.vectorization?.status === 'queued' || item.vectorization?.status === 'running'" (click)="startVectorization(item)">
+                    <button class="refresh-button" type="button" [disabled]="isVectorizing(item) || item.vectorization?.status === 'queued' || item.vectorization?.status === 'running'" (click)="startVectorization(item)">
                       {{ isVectorizing(item) ? 'Mise en file…' : item.vectorization?.status === 'failed' ? 'Relancer la vectorisation' : item.vectorization?.status === 'succeeded' ? 'Réindexer' : 'Vectoriser' }}
                     </button>
                   }
