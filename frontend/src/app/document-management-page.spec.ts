@@ -76,7 +76,7 @@ describe('DocumentManagementPage', () => {
     }]);
     fixture.detectChanges();
 
-    const button = (fixture.nativeElement as HTMLElement).querySelector<HTMLButtonElement>('.vectorize-button');
+    const button = (fixture.nativeElement as HTMLElement).querySelector<HTMLButtonElement>('.vectorization-action');
     expect(button).not.toBeNull();
     button!.click();
 
