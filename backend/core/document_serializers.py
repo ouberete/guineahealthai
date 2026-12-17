@@ -20,7 +20,7 @@ class DocumentUploadSerializer(serializers.Serializer):
 
 
 class ManagedSourceSerializer(serializers.ModelSerializer):
-    chunk_count = serializers.IntegerField(source="chunks.count", read_only=True)
+    chunk_count = serializers.SerializerMethodField()
     has_extracted_text = serializers.SerializerMethodField()
     has_original_file = serializers.SerializerMethodField()
 
@@ -32,6 +32,9 @@ class ManagedSourceSerializer(serializers.ModelSerializer):
             "chunk_count", "has_extracted_text", "has_original_file",
             "created_at", "updated_at",
         )
+
+    def get_chunk_count(self, obj):
+        return obj.chunks.count()
 
     def get_has_extracted_text(self, obj):
         return bool(obj.content_text.strip())
