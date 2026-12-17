@@ -61,15 +61,15 @@ class ManagedDocumentApiTests(TestCase):
     def test_staff_upload_is_queued_and_document_stays_draft(self):
         self.client.force_authenticate(user=self.admin)
         response = self.upload()
-        self.assertEqual(response.status_code, 201)
+        self.assertEqual(response.status_code, 202)
         source = SourceDocument.objects.get()
         self.assertEqual(source.status, SourceDocument.Status.DRAFT)
         self.assertEqual(source.created_by, self.admin)
-        self.assertEqual(source.page_count, 2)
+        self.assertIsNone(source.page_count)
         self.assertTrue(source.source_file.name.endswith("guide.pdf"))
-        self.assertTrue(source.content_text.startswith("[Page 1]"))
-        self.assertEqual(response.data["source"]["chunk_count"], 0)
-        self.assertTrue(response.data["source"]["has_extracted_text"])
+        self.assertEqual(source.content_text, "")
+        self.assertEqual(response.data["source"]["chunk_count"], 0)\n        self.assertEqual(response.data["source"]["processing"]["status"], DocumentProcessingJob.Status.QUEUED)
+        self.assertFalse(response.data["source"]["has_extracted_text"])
 
     @patch("core.documents.PdfReader", FakeReader)
     def test_duplicate_upload_is_rejected(self):
@@ -87,7 +87,7 @@ class ManagedDocumentApiTests(TestCase):
         self.assertEqual(SourceDocument.objects.count(), 0)
 
     @patch("core.documents.PdfReader", FakeReader)
-    def test_list_shows_processing_and_review_status_without_document_content(self, _reader):
+    def test_list_shows_processing_and_review_status_without_document_content(self):
         self.client.force_authenticate(user=self.admin)
         self.upload()
         response = self.client.get("/api/manage/documents/")
