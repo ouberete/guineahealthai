@@ -74,7 +74,8 @@ def process_vectorization_job(job_id):
             if staged_vector.content_sha256 != current_fingerprint:
                 raise ValueError('Le contenu d’un chunk a changé pendant la vectorisation.')
             chunk.embedding = staged_vector.embedding
-        SourceChunk.objects.bulk_update(current_chunks, ["embedding"])
+            chunk.embedding_model = locked_job.model_name
+        SourceChunk.objects.bulk_update(current_chunks, ["embedding", "embedding_model"])
 
         locked_job.status = VectorizationJob.Status.SUCCEEDED
         locked_job.processed_chunks = len(current_chunks)
