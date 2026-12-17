@@ -1,7 +1,16 @@
 import { HttpClient } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 
-export type ProcessingState = {\n  status: 'queued' | 'running' | 'succeeded' | 'failed';\n  step: string;\n  attempts: number;\n  error_message: string;\n  started_at?: string | null;\n  finished_at?: string | null;\n};\n\nexport type ManagedSource = {
+export type ProcessingState = {
+  status: 'queued' | 'running' | 'succeeded' | 'failed';
+  step: string;
+  attempts: number;
+  error_message: string;
+  started_at?: string | null;
+  finished_at?: string | null;
+};
+
+export type ManagedSource = {
   id: string;
   title: string;
   organization: string;
@@ -15,7 +24,8 @@ export type ProcessingState = {\n  status: 'queued' | 'running' | 'succeeded' | 
   page_count: number | null;
   chunk_count: number;
   has_extracted_text: boolean;
-  has_original_file: boolean;\n  processing?: ProcessingState | null;
+  has_original_file: boolean;
+  processing?: ProcessingState | null;
   created_at: string;
   updated_at: string;
 };
@@ -40,7 +50,14 @@ export class DocumentManagementService {
     return this.http.get<ManagedSource[]>('/api/manage/documents/');
   }
 
-  retry(sourceId: string) {\n    return this.http.post<{ detail: string; processing: ProcessingState }>(\n      `/api/manage/documents/${sourceId}/retry/`, {},\n    );\n  }\n\n  upload(document: UploadDocument) {
+  retry(sourceId: string) {
+    return this.http.post<{ detail: string; processing: ProcessingState }>(
+      `/api/manage/documents/${sourceId}/retry/`,
+      {},
+    );
+  }
+
+  upload(document: UploadDocument) {
     const body = new FormData();
     body.append('file', document.file);
     body.append('title', document.title);
