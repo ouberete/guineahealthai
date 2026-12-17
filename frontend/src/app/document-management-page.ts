@@ -114,6 +114,7 @@ export class DocumentManagementPage {
         const detail = error.error?.detail;
         const fileError = error.error?.file?.[0];
         this.uploadError.set(fileError || detail || 'Le document n’a pas pu être importé.');
+        this.uploading.set(false);
       },
       complete: () => this.uploading.set(false),
     });
