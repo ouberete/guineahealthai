@@ -120,6 +120,34 @@ export class DocumentManagementPage {
     });
   }
 
+
+  protected retryProcessing(item: ManagedSource): void {
+    if (item.processing?.status === 'queued' || item.processing?.status === 'running') return;
+    this.documents.retry(item.id).subscribe({
+      next: (response) => {
+        this.successMessage.set(response.detail);
+        this.load();
+      },
+      error: (error: HttpErrorResponse) => {
+        this.uploadError.set(error.error?.detail || 'La relance du traitement a échoué.');
+      },
+    });
+  }
+
+  protected processingLabel(item: ManagedSource): string {
+    const state = item.processing;
+    if (!state) return item.has_extracted_text ? 'Extraction terminée' : 'En attente de traitement';
+    if (state.status === 'queued') return 'En attente';
+    if (state.status === 'running') {
+      return ({
+        extracting: 'Extraction du texte',
+        chunking: 'Découpage en chunks',
+      } as Record<string, string>)[state.step] ?? 'Traitement en cours';
+    }
+    if (state.status === 'failed') return 'Échec du traitement';
+    return 'Extraction et découpage terminés';
+  }
+
   protected statusLabel(status: ManagedSource['status']): string {
     return ({
       draft: 'Brouillon',
