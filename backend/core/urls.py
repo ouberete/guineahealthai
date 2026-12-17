@@ -14,7 +14,13 @@ from .api_views import (
     RegisterView,
     csrf_token,
 )
-from .document_api_views import (ManagedSourceListView, ManagedSourceRetryView, ManagedSourceUploadView, ManagedSourceVectorizationView, VectorizationJobDetailView)
+from .document_api_views import (
+    ManagedSourceListView,
+    ManagedSourceRetryView,
+    ManagedSourceUploadView,
+    ManagedSourceVectorizationView,
+    VectorizationJobDetailView,
+)
 from .views import health
 
 urlpatterns = [
@@ -31,7 +37,8 @@ urlpatterns = [
     path("auth/password/reset/confirm/", PasswordResetConfirmView.as_view(), name="auth-password-reset-confirm"),
     path("sources/", ApprovedSourceListView.as_view(), name="approved-sources"),
     path("manage/documents/", ManagedSourceListView.as_view(), name="managed-source-list"),
-    path("manage/documents/upload/", ManagedSourceUploadView.as_view(), name="managed-source-upload"),\n    path("manage/documents/<uuid:source_id>/retry/", ManagedSourceRetryView.as_view(), name="managed-source-retry"),
+    path("manage/documents/upload/", ManagedSourceUploadView.as_view(), name="managed-source-upload"),
+    path("manage/documents/<uuid:source_id>/retry(", ManagedSourceRetryView.as_view(), name="managed-source-retry"),
     path("manage/documents/<uuid:source_id>/vectorize/", ManagedSourceVectorizationView.as_view(), name="managed-source-vectorize"),
     path("manage/vectorization/<int:job_id>/", VectorizationJobDetailView.as_view(), name="vectorization-job-detail"),
     path("ask/", AskQuestionView.as_view(), name="ask-question"),
