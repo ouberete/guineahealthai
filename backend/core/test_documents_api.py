@@ -1,4 +1,3 @@
-import io
 from unittest.mock import patch
 
 from django.contrib.auth import get_user_model
@@ -88,7 +87,7 @@ class ManagedDocumentApiTests(TestCase):
         self.assertEqual(SourceDocument.objects.count(), 0)
 
     @patch("core.documents.PdfReader", FakeReader)
-    def test_list_shows_processing_and_review_status_without_document_content(self, reader):
+    def test_list_shows_processing_and_review_status_without_document_content(self, _reader):
         self.client.force_authenticate(user=self.admin)
         self.upload()
         response = self.client.get("/api/manage/documents/")
