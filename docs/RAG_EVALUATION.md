@@ -1,5 +1,7 @@
 # Évaluation du RAG — jeu de référence
 
+> Protocole complet : [RAG_EVALUATION_PROTOCOL.md](RAG_EVALUATION_PROTOCOL.md).
+
 ## Objectif et limites
 
 Le jeu mesure la récupération de passages documentaires approuvés. Une seconde commande évalue certains comportements observables des réponses générées. Aucun de ces contrôles ne mesure à lui seul la justesse clinique ni ne peut autoriser un déploiement médical.
