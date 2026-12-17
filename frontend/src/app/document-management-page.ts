@@ -176,6 +176,7 @@ export class DocumentManagementPage {
 
   protected vectorizationLabel(item: ManagedSource): string {
     const state = item.vectorization;
+    if (item.chunk_count < 1) return 'En attente des chunks';
     if (!state) return item.vectorized_chunk_count > 0 ? 'Indexation partielle' : 'Non vectorisé';
     if (state.status === 'queued') return 'En attente de vectorisation';
     if (state.status === 'running') return `Vectorisation · ${state.processed_chunks}/${state.total_chunks}`;
