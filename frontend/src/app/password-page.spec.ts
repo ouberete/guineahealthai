@@ -1,5 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { vi } from 'vitest';
+import { provideRouter } from '@angular/router';
 import { of, throwError } from 'rxjs';
 import { PasswordPage } from './password-page';
 import { AuthService } from './auth.service';
@@ -11,7 +12,7 @@ describe('PasswordPage', () => {
     auth = { changePassword: vi.fn() };
     await TestBed.configureTestingModule({
       imports: [PasswordPage],
-      providers: [{ provide: AuthService, useValue: auth }],
+      providers: [provideRouter([]), { provide: AuthService, useValue: auth }],
     }).compileComponents();
     return TestBed.createComponent(PasswordPage).componentInstance;
   }
