@@ -46,7 +46,10 @@ export class SourceLibraryPage {
     this.error.set(false);
     this.sourceLibrary.list().subscribe({
       next: (sources) => this.sources.set(sources),
-      error: () => this.error.set(true),
+      error: () => {
+        this.error.set(true);
+        this.loading.set(false);
+      },
       complete: () => this.loading.set(false),
     });
   }
