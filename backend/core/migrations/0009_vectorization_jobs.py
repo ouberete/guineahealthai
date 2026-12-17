@@ -44,6 +44,7 @@ class Migration(migrations.Migration):
             fields=[
                 ("id", models.BigAutoField(auto_created=True, primary_key=True, serialize=False, verbose_name="ID")),
                 ("embedding", pgvector.django.vector.VectorField(dimensions=1024)),
+                ("content_sha256", models.CharField(max_length=64)),
                 ("created_at", models.DateTimeField(auto_now_add=True)),
                 ("job", models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name="staged_vectors", to="core.vectorizationjob")),
                 ("source_chunk", models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, to="core.sourcechunk")),
