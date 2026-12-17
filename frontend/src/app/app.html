@@ -33,24 +33,7 @@
     </header>
 
     <section class="conversation" aria-label="Conversation avec Guinea Health AI">
-      @if (messages().length === 1) {
-        <section class="welcome-block">
-          <div class="welcome-heading">
-            <p class="eyebrow"><span class="eyebrow-line"></span> GUINEA HEALTH AI</p>
-            <h1>La santé,<br /><span>mieux comprise.</span></h1>
-            <p class="welcome-copy">
-              Prévention, symptômes, maladies courantes ou parcours de soins.
-              Posez votre question simplement : nous chercherons des repères utiles et compréhensibles.
-            </p>
-          </div>
-          <div class="welcome-visual" aria-hidden="true">
-            <div class="visual-orbit orbit-one"></div>
-            <div class="visual-orbit orbit-two"></div>
-            <div class="visual-monogram">G<span>+</span></div>
-            <span class="visual-label">GN · SANTÉ</span>
-          </div>
-        </section>
-      }
+
 
       <div class="message-list" aria-live="polite">
         @for (message of messages(); track message.id) {
