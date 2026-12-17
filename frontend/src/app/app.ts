@@ -4,6 +4,7 @@ import { RouterLink } from '@angular/router';
 import { AuthService } from './auth.service';
 import { Sidebar, ChatHistoryItem } from './sidebar';
 import { Composer } from './composer';
+import { ChatWelcome } from './chat-welcome';
 import { ChatApiService, Source } from './chat-api.service';
 
 type Message = {
@@ -17,7 +18,7 @@ type Message = {
 
 @Component({
   selector: 'app-chat-page',
-  imports: [FormsModule, RouterLink, Sidebar, Composer],
+  imports: [FormsModule, RouterLink, Sidebar, Composer, ChatWelcome],
   templateUrl: './app.html',
   styleUrl: './app.scss',
 })
