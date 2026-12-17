@@ -46,6 +46,8 @@ class VectorizationWorkerTests(TestCase):
         self.assertEqual(self.job.processed_chunks, 2)
         self.assertEqual(self.chunks[0].embedding[0], 0.1)
         self.assertEqual(self.chunks[1].embedding[0], 0.2)
+        self.assertEqual(self.chunks[0].embedding_model, 'bge-m3:latest')
+        self.assertEqual(self.chunks[1].embedding_model, 'bge-m3:latest')
         self.assertEqual(VectorizationChunk.objects.count(), 0)
         self.assertEqual(embed.call_count, 2)
 
