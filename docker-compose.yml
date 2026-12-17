@@ -51,7 +51,7 @@ services:
 
   document-worker:
     build: ./backend
-    command: python manage.py process_document_jobs
+    command: sh -c "until python manage.py migrate --check; do sleep 2; done; python manage.py process_document_jobs"
     env_file:
       - .env
     environment:
