@@ -1,8 +1,10 @@
 from types import SimpleNamespace
 
+from unittest.mock import patch
+
 from django.test import SimpleTestCase
 
-from core.rag.retrieval import _merge_adjacent_chunks
+from core.rag.retrieval import _merge_adjacent_chunks, expand_context
 
 
 class AdjacentChunkExpansionTests(SimpleTestCase):
@@ -62,3 +64,30 @@ class AdjacentChunkExpansionTests(SimpleTestCase):
         result = _merge_adjacent_chunks([first_anchor, second_anchor], nearby)
 
         self.assertEqual([chunk.chunk_index for chunk in result], [0, 1, 2, 8])
+
+    @patch("core.rag.retrieval.SourceChunk.objects.filter")
+    def test_expand_context_queries_neighbors_and_keeps_semantic_anchors(self, queryset):
+        anchors = [self.make_chunk("doc-1", 2), self.make_chunk("doc-2", 5)]
+        neighbors = [
+            self.make_chunk("doc-1", 1),
+            self.make_chunk("doc-1", 2),
+            self.make_chunk("doc-1", 3),
+            self.make_chunk("doc-2", 4),
+            self.make_chunk("doc-2", 5),
+            self.make_chunk("doc-2", 6),
+        ]
+        queryset.return_value.select_related.return_value.order_by.return_value = neighbors
+
+        result = expand_context(anchors)
+
+        self.assertEqual(
+            [(chunk.source_id, chunk.chunk_index) for chunk in result],
+            [("doc-1", 1), ("doc-1", 2), ("doc-1", 3),
+             ("doc-2", 4), ("doc-2", 5), ("doc-2", 6)],
+        )
+        queryset.assert_called_once()
+
+    @patch("core.rag.retrieval.SourceChunk.objects.filter")
+    def test_expand_context_with_no_anchors_does_not_query_database(self, queryset):
+        self.assertEqual(expand_context([]), [])
+        queryset.assert_not_called()
