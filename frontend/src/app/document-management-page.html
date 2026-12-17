@@ -65,8 +65,8 @@
             @for (item of visibleItems; track item.id) {
               <article class="document-row">
                 <div class="document-symbol">PDF</div>
-                <div class="document-details"><h3>{{ item.title }}</h3><p>{{ item.organization }} <span>·</span> {{ typeLabel(item.document_type) }}</p><div class="document-meta"><span>{{ item.page_count ?? '—' }} pages</span><span>{{ item.chunk_count }} chunks</span><span>{{ item.has_extracted_text ? 'Texte extrait' : 'Texte absent' }}</span><span>{{ item.created_at | date:'dd/MM/yyyy' }}</span></div></div>
-                <div class="document-status"><span class="status-pill" [class]="'status-pill ' + item.status">{{ statusLabel(item.status) }}</span><small>{{ item.chunk_count > 0 ? 'Indexation présente' : 'Non indexé' }}</small></div>
+                <div class="document-details"><h3>{{ item.title }}</h3><p>{{ item.organization }} <span>·</span> {{ typeLabel(item.document_type) }}</p><div class="document-meta"><span>{{ item.page_count ?? '—' }} pages</span><span>{{ item.chunk_count }} chunks</span><span>{{ processingLabel(item) }}</span><span>{{ item.created_at | date:'dd/MM/yyyy' }}</span></div>@if (item.processing?.status === 'failed') { <p class="feedback error">{{ item.processing?.error_message }}</p> }</div>
+                <div class="document-status"><span class="status-pill" [class]="'status-pill ' + item.status">{{ statusLabel(item.status) }}</span><small>{{ item.chunk_count > 0 ? (item.status === 'approved' ? 'Chunks vectorisés ou prêts' : 'Chunks préparés · non indexés') : 'Aucun chunk' }}</small>@if (item.processing?.status === 'failed') { <button class="refresh-button" type="button" (click)="retryProcessing(item)">Relancer</button> }</div>
               </article>
             }
           </div>
