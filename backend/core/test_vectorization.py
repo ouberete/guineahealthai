@@ -62,6 +62,25 @@ class VectorizationWorkerTests(TestCase):
         self.assertEqual(self.chunks[1].embedding[0], 0.05)
         self.assertEqual(VectorizationChunk.objects.count(), 0)
 
+
+    @patch("core.vectorization.embed_texts")
+    def test_changed_chunk_content_prevents_activation_of_staged_vectors(self, embed):
+        def change_content(texts, model=None):
+            SourceChunk.objects.filter(pk=self.chunks[0].pk).update(content="Contenu modifié pendant le traitement.")
+            return [[0.3] * 1024 for _ in texts]
+
+        embed.side_effect = change_content
+        self.assertTrue(process_next_vectorization_job())
+
+        self.job.refresh_from_db()
+        self.chunks[0].refresh_from_db()
+        self.chunks[1].refresh_from_db()
+        self.assertEqual(self.job.status, VectorizationJob.Status.FAILED)
+        self.assertIn("contenu d’un chunk a changé", self.job.error_message)
+        self.assertEqual(self.chunks[0].embedding[0], 0.05)
+        self.assertEqual(self.chunks[1].embedding[0], 0.05)
+        self.assertEqual(VectorizationChunk.objects.count(), 0)
+
     def test_worker_does_nothing_when_queue_is_empty(self):
         self.job.delete()
         self.assertFalse(process_next_vectorization_job())
