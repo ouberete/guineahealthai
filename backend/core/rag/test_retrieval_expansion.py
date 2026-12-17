@@ -86,6 +86,7 @@ class AdjacentChunkExpansionTests(SimpleTestCase):
              ("doc-2", 4), ("doc-2", 5), ("doc-2", 6)],
         )
         queryset.assert_called_once()
+        self.assertEqual(queryset.call_args.kwargs['embedding_model'], 'bge-m3:latest')
 
     @patch("core.rag.retrieval.SourceChunk.objects.filter")
     def test_expand_context_with_no_anchors_does_not_query_database(self, queryset):
