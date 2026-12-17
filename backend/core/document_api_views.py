@@ -1,4 +1,3 @@
-from django.conf import settings
 from django.db import transaction
 from rest_framework import status
 from rest_framework.parsers import FormParser, MultiPartParser
@@ -14,8 +13,7 @@ from core.models import (
     SourceDocument,
     VectorizationJob,
 )
-from core.rag.ollama import EMBEDDING_DIMENSIONS
-from core.vectorization_jobs import VectorizationChunk
+from core.rag.ollama import EMBEDDING_DIMENSIONS, OLLAMA_EMBED_MODEL
 
 
 def vectorization_payload(job):
@@ -162,7 +160,7 @@ class ManagedSourceVectorizationView(APIView):
             job = VectorizationJob.objects.create(
                 source=source,
                 created_by=request.user,
-                model_name=settings.OLLAMA_EMBED_MODEL if hasattr(settings, "OLLAMA_EMBED_MODEL") else __import__("os").getenv("OLLAMA_EMBED_MODEL", "bge-m3:latest"),
+                model_name=OLLAMA_EMBED_MODEL,
                 embedding_dimensions=EMBEDDING_DIMENSIONS,
                 batch_size=batch_size,
                 total_chunks=chunks,
