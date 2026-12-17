@@ -1,6 +1,6 @@
 from rest_framework import serializers
 
-from core.models import SourceDocument
+from core.models import DocumentProcessingJob, SourceDocument
 
 
 class DocumentUploadSerializer(serializers.Serializer):
@@ -22,14 +22,14 @@ class DocumentUploadSerializer(serializers.Serializer):
 class ManagedSourceSerializer(serializers.ModelSerializer):
     chunk_count = serializers.SerializerMethodField()
     has_extracted_text = serializers.SerializerMethodField()
-    has_original_file = serializers.SerializerMethodField()
+    has_original_file = serializers.SerializerMethodField()\n    processing = serializers.SerializerMethodField()
 
     class Meta:
         model = SourceDocument
         fields = (
             "id", "title", "organization", "url", "document_type", "language",
             "topic", "version", "published_at", "status", "page_count",
-            "chunk_count", "has_extracted_text", "has_original_file",
+            "chunk_count", "has_extracted_text", "has_original_file", "processing",
             "created_at", "updated_at",
         )
 
@@ -41,3 +41,17 @@ class ManagedSourceSerializer(serializers.ModelSerializer):
 
     def get_has_original_file(self, obj):
         return bool(obj.source_file)
+
+
+    def get_processing(self, obj):
+        job = obj.processing_jobs.order_by("-created_at").first()
+        if not job:
+            return None
+        return {
+            "status": job.status,
+            "step": job.step,
+            "attempts": job.attempts,
+            "error_message": job.error_message,
+            "started_at": job.started_at,
+            "finished_at": job.finished_at,
+        }
