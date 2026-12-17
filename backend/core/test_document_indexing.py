@@ -1,4 +1,4 @@
-from unittest.mock import call, patch
+from unittest.mock import patch
 
 from django.core.management import call_command
 from django.core.management.base import CommandError
@@ -34,7 +34,7 @@ class ApprovedSourceIndexingTests(TestCase):
         self.assertTrue(all(chunk.page_start == 1 and chunk.page_end == 1 for chunk in chunks))
         self.assertTrue(all(len(chunk.embedding) == 1024 for chunk in chunks))
         self.assertFalse(SourceChunk.objects.filter(source=self.draft).exists())
-        self.assertEqual(sum(item[0][0].__len__() for item in embed.call_args_list), 0) if False else None
+        self.assertEqual(sum(len(args.args[0]) for args in embed.call_args_list), len(chunks))
 
     @patch("core.management.commands.index_approved_sources.embed_texts")
     def test_failed_embedding_does_not_delete_existing_chunks(self, embed):
@@ -57,7 +57,7 @@ class ApprovedSourceIndexingTests(TestCase):
             chunk_index=0,
             content="Index précédent à préserver.",
         )
-        embed.return_value = [[0.1] * 768]
+        embed.side_effect = lambda texts: [[0.1] * 768 for _ in texts]
 
         with self.assertRaises(CommandError):
             call_command("index_approved_sources")
