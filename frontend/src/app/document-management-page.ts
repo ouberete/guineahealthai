@@ -1,0 +1,140 @@
+import { DatePipe } from '@angular/common';
+import { HttpErrorResponse } from '@angular/common/http';
+import { Component, inject, signal } from '@angular/core';
+import { FormsModule } from '@angular/forms';
+import { RouterLink } from '@angular/router';
+import { DocumentManagementService, ManagedSource } from './document-management.service';
+
+@Component({
+  selector: 'app-document-management-page',
+  imports: [DatePipe, FormsModule, RouterLink],
+  templateUrl: './document-management-page.html',
+  styleUrl: './document-management-page.scss',
+})
+export class DocumentManagementPage {
+  private readonly documents = inject(DocumentManagementService);
+
+  protected readonly items = signal<ManagedSource[]>([]);
+  protected readonly loading = signal(true);
+  protected readonly loadingError = signal('');
+  protected readonly uploadError = signal('');
+  protected readonly successMessage = signal('');
+  protected readonly uploading = signal(false);
+  protected readonly selectedFile = signal<File | null>(null);
+  protected readonly activeFilter = signal('all');
+
+  protected title = '';
+  protected organization = '';
+  protected url = '';
+  protected documentType = 'guideline';
+  protected language = 'fr';
+  protected topic = '';
+  protected version = '';
+  protected publishedAt = '';
+
+  protected readonly filters = [
+    { value: 'all', label: 'Tous' },
+    { value: 'draft', label: 'Brouillons' },
+    { value: 'in_review', label: 'En revue' },
+    { value: 'approved', label: 'Approuvés' },
+    { value: 'rejected', label: 'Rejetés' },
+    { value: 'archived', label: 'Archivés' },
+  ];
+
+  constructor() {
+    this.load();
+  }
+
+  protected get visibleItems(): ManagedSource[] {
+    const filter = this.activeFilter();
+    return filter === 'all' ? this.items() : this.items().filter((item) => item.status === filter);
+  }
+
+  protected load(): void {
+    this.loading.set(true);
+    this.loadingError.set('');
+    this.documents.list().subscribe({
+      next: (items) => this.items.set(items),
+      error: (error: HttpErrorResponse) => {
+        this.loadingError.set(error.status === 403
+          ? 'Votre compte ne dispose pas des droits nécessaires pour gérer les documents.'
+          : error.status === 401
+            ? 'Connectez-vous avec un compte administrateur pour accéder à cet espace.'
+            : 'Le service documentaire est indisponible. Réessayez dans quelques instants.');
+        this.loading.set(false);
+      },
+      complete: () => this.loading.set(false),
+    });
+  }
+
+  protected onFileSelected(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0] ?? null;
+    this.selectedFile.set(file);
+    this.uploadError.set('');
+    this.successMessage.set('');
+    if (file && file.size > 25 * 1024 * 1024) {
+      this.uploadError.set('Le fichier dépasse la limite autorisée de 25 Mio.');
+      this.selectedFile.set(null);
+      input.value = '';
+    }
+  }
+
+  protected submitUpload(event: Event): void {
+    event.preventDefault();
+    const file = this.selectedFile();
+    if (!file || !this.title.trim() || !this.organization.trim() || this.uploading()) return;
+
+    this.uploading.set(true);
+    this.uploadError.set('');
+    this.successMessage.set('');
+    this.documents.upload({
+      file,
+      title: this.title.trim(),
+      organization: this.organization.trim(),
+      url: this.url.trim(),
+      document_type: this.documentType,
+      language: this.language.trim(),
+      topic: this.topic.trim(),
+      version: this.version.trim(),
+      published_at: this.publishedAt,
+    }).subscribe({
+      next: (response) => {
+        this.successMessage.set(response.detail);
+        this.title = '';
+        this.organization = '';
+        this.url = '';
+        this.topic = '';
+        this.version = '';
+        this.publishedAt = '';
+        this.selectedFile.set(null);
+        this.items.update((items) => [response.source, ...items]);
+      },
+      error: (error: HttpErrorResponse) => {
+        const detail = error.error?.detail;
+        const fileError = error.error?.file?.[0];
+        this.uploadError.set(fileError || detail || 'Le document n’a pas pu être importé.');
+      },
+      complete: () => this.uploading.set(false),
+    });
+  }
+
+  protected statusLabel(status: ManagedSource['status']): string {
+    return ({
+      draft: 'Brouillon',
+      in_review: 'En revue',
+      approved: 'Approuvé',
+      rejected: 'Rejeté',
+      archived: 'Archivé',
+    })[status];
+  }
+
+  protected typeLabel(type: string): string {
+    return ({
+      guideline: 'Recommandation',
+      publication: 'Publication',
+      patient_info: 'Information patient',
+      other: 'Autre document',
+    })[type] ?? type;
+  }
+}
