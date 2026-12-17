@@ -1,6 +1,7 @@
 import { provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting, HttpTestingController } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
 import { DocumentManagementPage } from './document-management-page';
 
 describe('DocumentManagementPage', () => {
@@ -9,7 +10,7 @@ describe('DocumentManagementPage', () => {
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [DocumentManagementPage],
-      providers: [provideHttpClient(), provideHttpClientTesting()],
+      providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([])],
     }).compileComponents();
     http = TestBed.inject(HttpTestingController);
   });
