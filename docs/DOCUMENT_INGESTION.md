@@ -2,9 +2,9 @@
 
 ## Objectif
 
-La chaîne sépare la réception du fichier, son traitement technique, la revue de la source et la vectorisation. Un document importé reste en brouillon. Le worker ne l'approuve jamais et ne crée aucun embedding.
+La chaîne sépare la réception du fichier, son traitement technique, la revue de la source et la vectorisation. Un document importé reste en brouillon. Le worker d'extraction ne l'approuve jamais et ne crée aucun embedding.
 
-## Pipeline actuel
+## Pipeline
 
 1. **Réception** : l'API vérifie les métadonnées, la taille (25 Mio maximum), la signature PDF et l'empreinte SHA-256.
 2. **Mise en file** : le PDF original et les métadonnées sont enregistrés, puis un job PostgreSQL est créé. L'API répond immédiatement avec HTTP 202.
@@ -12,46 +12,57 @@ La chaîne sépare la réception du fichier, son traitement technique, la revue 
 4. **Validation technique** : un minimum de 200 caractères extraits est requis. Un PDF scanné est signalé comme non pris en charge tant que l'OCR n'est pas intégré.
 5. **Découpage** : les chunks sont créés avec `split_text_with_pages` (environ 1 200 caractères, chevauchement de 180 caractères, sans franchir les limites de page). Les chunks restent sans embedding.
 6. **Revue** : l'équipe peut ensuite soumettre la source au circuit de revue. Le worker ne modifie jamais le statut de la source.
-7. **Vectorisation** : la commande `index_approved_sources` ne traite que les sources `approved`, appelle Ollama (BGE-M3, 1 024 dimensions) et remplace les chunks par leurs versions vectorisées dans une transaction.
+7. **Vectorisation** : une tâche distincte est créée uniquement pour une source approuvée. Ollama (BGE-M3, 1 024 dimensions) génère les embeddings par lots.
 
-## Worker et exploitation
+## Workers et exploitation
 
-Le worker utilise une file en base PostgreSQL et verrouille les jobs avec `select_for_update(skip_locked=True)`, afin que plusieurs processus ne prennent pas le même job.
+Les workers utilisent des files en base PostgreSQL et verrouillent les tâches avec `select_for_update(skip_locked=True)`, afin que plusieurs processus ne prennent pas la même tâche.
 
 Démarrage avec Docker Compose :
 
 ```bash
 docker compose up -d --build
-docker compose logs -f document-worker
+docker compose logs -f document-worker vectorization-worker
 ```
 
-Traiter au plus un job puis quitter :
+Traiter au plus un job d'extraction puis quitter :
 
 ```bash
 docker compose exec backend python manage.py process_document_jobs --once
 ```
 
-Le worker tourne en continu et interroge la file toutes les deux secondes. Les états exposés sont `queued`, `running`, `succeeded` et `failed`. Les étapes sont `extracting`, `chunking` et `completed`. Chaque exécution conserve le nombre de tentatives, les dates et un message d'erreur. Une relance manuelle crée un nouveau job afin de préserver l'historique des échecs.
+Traiter au plus un job de vectorisation puis quitter :
+
+```bash
+docker compose exec backend python manage.py process_vectorization_jobs --once
+```
+
+Les états des tâches sont `queued`, `running`, `succeeded` et `failed`. Une relance crée une nouvelle tâche afin de conserver l'historique.
 
 ## API de gestion
 
 Toutes les routes sont protégées par `IsAdminUser` :
 
-- `GET /api/manage/documents/` : liste des documents et dernier état de traitement.
-- `POST /api/manage/documents/upload/` : reçoit le PDF et les métadonnées, enregistre le job et répond HTTP 202.
-- `POST /api/manage/documents/<source_id>/retry/` : remet en file un document en brouillon dont le dernier traitement a échoué. Un traitement déjà actif empêche une seconde mise en file.
+- `GET /api/manage/documents/` : liste des documents, états d'extraction et de vectorisation, nombre de chunks avec embedding.
+- `POST /api/manage/documents/upload/` : reçoit le PDF et les métadonnées, enregistre le job d'extraction et répond HTTP 202.
+- `POST /api/manage/documents/<source_id>/retry/` : remet en file un document en brouillon dont le traitement d'extraction a échoué.
+- `POST /api/manage/documents/<source_id>/vectorize/` : met en file la vectorisation d'une source approuvée. Accepte facultativement `batch_size` entre 1 et 64.
+- `GET /api/manage/vectorization/<job_id>/` : retourne le suivi détaillé d'une tâche de vectorisation.
 
-L'interface affiche l'étape, les erreurs et l'action de relance. L'actualisation de la liste permet de consulter l'état courant.
+L'interface permet de lancer une vectorisation pour une source approuvée, d'afficher son modèle, son état, sa progression, ses erreurs et le nombre de chunks réellement vectorisés. L'actualisation de l'inventaire permet de récupérer l'état le plus récent.
 
-## Indexation vectorielle
+## Cohérence et remplacement des vecteurs
 
-Après revue et approbation explicites, lancer :
+Les nouveaux embeddings sont d'abord stockés dans une table temporaire liée à la tâche. Les embeddings actifs de `SourceChunk` ne sont remplacés qu'après les contrôles finaux :
 
-```bash
-docker compose exec backend python manage.py index_approved_sources --batch-size 8
-```
+- la source est toujours approuvée ;
+- le nombre de chunks n'a pas changé ;
+- un embedding de 1 024 dimensions existe pour chaque chunk attendu ;
+- aucune entrée temporaire ne manque ou ne se répète.
 
-L'indexation reste séparée du worker d'extraction. Aucun contenu n'est vectorisé avant approbation.
+Le remplacement de tous les vecteurs et le passage de la tâche à `succeeded` se font dans une même transaction. En cas d'erreur Ollama ou d'incohérence, les embeddings actifs précédents sont conservés et les vecteurs temporaires de la tentative sont supprimés. Une nouvelle tentative crée une tâche distincte.
+
+Le modèle d'embedding est enregistré au moment de la mise en file et transmis explicitement à Ollama lors du traitement, afin qu'un changement de configuration entre-temps ne modifie pas silencieusement le modèle utilisé par une tâche déjà créée.
 
 ## Limites restantes
 
@@ -59,14 +70,16 @@ L'indexation reste séparée du worker d'extraction. Aucun contenu n'est vectori
 - **Formats** : seul le PDF est pris en charge.
 - **Reprise après arrêt brutal** : un job laissé en état `running` par l'arrêt forcé du conteneur n'est pas encore récupéré automatiquement. Une politique de bail/expiration sera ajoutée avant une exploitation multi-instance durable.
 - **Déduplication concurrente** : le contrôle SHA-256 est applicatif. Une contrainte unique en base et une stratégie de conflit transactionnel restent à ajouter pour éliminer les courses entre imports simultanés.
-- **Progression** : les étapes sont suivies, mais pas de pourcentage fiable (la durée d'extraction dépend du PDF).
-- **Vectorisation** : la commande d'indexation est encore déclenchée manuellement ; son exécution depuis l'interface viendra après sécurisation du worker et de la politique de revue.
+- **Modèle actif historique** : les vecteurs créés avant le suivi des tâches ne portent pas de métadonnée de modèle par chunk. La configuration d'embedding doit donc rester stable tant que ces anciens vecteurs ne sont pas réindexés.
+- **Actualisation** : le suivi détaillé est disponible via l'API et l'inventaire ; la mise à jour automatique périodique de l'interface sera affinée après validation de cette première version.
 
 ## Tests
 
+Backend :
+
 ```bash
 docker compose exec backend python manage.py check
-docker compose exec backend python manage.py test core.test_documents_api core.test_document_processing core.test_document_indexing
+docker compose exec backend python manage.py makemigrations --check --dry-run
 docker compose exec backend python manage.py test core
 ```
 
@@ -74,6 +87,6 @@ Frontend :
 
 ```bash
 cd frontend
-npm run build
 npm test -- --watch=false
+npm run build
 ```
