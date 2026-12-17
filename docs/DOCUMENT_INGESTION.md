@@ -49,7 +49,7 @@ Toutes les routes sont protégées par `IsAdminUser` :
 - `POST /api/manage/documents/<source_id>/vectorize/` : met en file la vectorisation d'une source approuvée. Accepte facultativement `batch_size` entre 1 et 64.
 - `GET /api/manage/vectorization/<job_id>/` : retourne le suivi détaillé d'une tâche de vectorisation.
 
-L'interface permet de lancer une vectorisation pour une source approuvée, d'afficher son modèle, son état, sa progression, ses erreurs et le nombre de chunks réellement vectorisés. L'actualisation de l'inventaire permet de récupérer l'état le plus récent.
+L'interface permet de lancer une vectorisation pour une source approuvée, d'afficher son modèle, son état, sa progression, ses erreurs et le nombre de chunks réellement vectorisés. L'inventaire se réactualise automatiquement toutes les 2,5 secondes tant qu'un traitement d'extraction ou de vectorisation est actif.
 
 ## Cohérence et remplacement des vecteurs
 
@@ -71,7 +71,7 @@ Le modèle d'embedding est enregistré au moment de la mise en file et transmis 
 - **Reprise après arrêt brutal** : un job laissé en état `running` par l'arrêt forcé du conteneur n'est pas encore récupéré automatiquement. Une politique de bail/expiration sera ajoutée avant une exploitation multi-instance durable.
 - **Déduplication concurrente** : le contrôle SHA-256 est applicatif. Une contrainte unique en base et une stratégie de conflit transactionnel restent à ajouter pour éliminer les courses entre imports simultanés.
 - **Modèle actif historique** : les vecteurs créés avant le suivi des tâches ne portent pas de métadonnée de modèle par chunk. La configuration d'embedding doit donc rester stable tant que ces anciens vecteurs ne sont pas réindexés.
-- **Actualisation** : le suivi détaillé est disponible via l'API et l'inventaire ; la mise à jour automatique périodique de l'interface sera affinée après validation de cette première version.
+- **Suivi** : l'interface interroge périodiquement l'inventaire pendant les traitements actifs. Un canal temps réel (SSE/WebSocket) n'est pas nécessaire à ce stade.
 
 ## Tests
 
