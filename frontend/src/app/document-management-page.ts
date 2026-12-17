@@ -1,8 +1,10 @@
 import { DatePipe } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, inject, signal } from '@angular/core';
+import { Component, DestroyRef, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
+import { interval } from 'rxjs';
 import { DocumentManagementService, ManagedSource } from './document-management.service';
 
 @Component({
@@ -13,6 +15,7 @@ import { DocumentManagementService, ManagedSource } from './document-management.
 })
 export class DocumentManagementPage {
   private readonly documents = inject(DocumentManagementService);
+  private readonly destroyRef = inject(DestroyRef);
 
   protected readonly items = signal<ManagedSource[]>([]);
   protected readonly loading = signal(true);
@@ -46,6 +49,15 @@ export class DocumentManagementPage {
 
   constructor() {
     this.load();
+    interval(2500).pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => {
+      const hasActiveJob = this.items().some((item) =>
+        item.processing?.status === 'queued' ||
+        item.processing?.status === 'running' ||
+        item.vectorization?.status === 'queued' ||
+        item.vectorization?.status === 'running',
+      );
+      if (hasActiveJob && !this.loading()) this.load(false);
+    });
   }
 
   protected get visibleItems(): ManagedSource[] {
@@ -53,8 +65,8 @@ export class DocumentManagementPage {
     return filter === 'all' ? this.items() : this.items().filter((item) => item.status === filter);
   }
 
-  protected load(): void {
-    this.loading.set(true);
+  protected load(showLoading = true): void {
+    if (showLoading) this.loading.set(true);
     this.loadingError.set('');
     this.documents.list().subscribe({
       next: (items) => this.items.set(items),
