@@ -45,7 +45,8 @@ class ManagedSourceSerializer(serializers.ModelSerializer):
 
 
     def get_processing(self, obj):
-        job = obj.processing_jobs.order_by("-created_at").first()
+        jobs = list(obj.processing_jobs.all())
+        job = jobs[-1] if jobs else None
         if not job:
             return None
         return {
