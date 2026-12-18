@@ -1,0 +1,41 @@
+<main class="home-page">
+  <header class="home-header">
+    <a class="brand" routerLink="/"><span class="brand-symbol">G<span>+</span></span><span>Guinea Health <b>AI</b></span></a>
+    <nav><a class="nav-link" href="#approche">Notre approche</a><a class="nav-link" routerLink="/assistant">Assistant santé</a><a class="nav-link" routerLink="/sources">Sources de référence</a>
+      @if (auth.user(); as user) {
+        @if (user.is_staff) { <a class="nav-link" routerLink="/gestion/documents">Gestion documentaire</a> }
+        <a class="nav-account" routerLink="/profil">{{ user.first_name || 'Mon compte' }}</a>
+      } @else {
+        <a class="nav-link" routerLink="/connexion">Connexion</a>
+        <a class="nav-cta" routerLink="/inscription">Créer un compte</a>
+      }
+    </nav>
+  </header>
+
+  <section class="home-hero">
+    <div class="hero-copy">
+      <p class="eyebrow"><span></span> INFORMATION · PRÉVENTION · ORIENTATION</p>
+      <h1>La santé,<br><em>mieux comprise.</em></h1>
+      <p class="hero-intro">Des informations de santé accessibles, des repères pour mieux comprendre et des pistes pour savoir quand consulter.</p>
+      <div class="hero-actions"><a class="button-primary" routerLink="/assistant">Poser une question <span>→</span></a><a class="button-secondary" routerLink="/inscription">Créer mon espace</a></div>
+      <p class="hero-note">Un outil d’information. Il ne remplace pas l’avis d’un professionnel de santé.</p>
+    </div>
+    <div class="hero-art" aria-label="Identité graphique Guinea Health AI">
+      <div class="art-ring ring-a"></div><div class="art-ring ring-b"></div>
+      <div class="art-center"><span>G</span><b>+</b></div>
+      <div class="art-caption"><i></i> PENSÉ POUR LA GUINÉE</div>
+      <div class="art-coordinate">09° 30′ N<br>13° 42′ W</div>
+    </div>
+  </section>
+
+  <section class="approach" id="approche">
+    <div class="section-intro"><p class="eyebrow">UNE APPROCHE SIMPLE</p><h2>Des réponses pour mieux<br>vous orienter.</h2></div>
+    <div class="approach-items">
+      <article><span class="item-index">01</span><div><h3>Comprendre</h3><p>Des explications claires sur les sujets de santé et les questions du quotidien.</p></div></article>
+      <article><span class="item-index">02</span><div><h3>Prévenir</h3><p>Des informations utiles pour mieux connaître les risques et les gestes de prévention.</p></div></article>
+      <article><span class="item-index">03</span><div><h3>S’orienter</h3><p>Des repères pour savoir quand demander conseil ou consulter un professionnel.</p></div></article>
+    </div>
+  </section>
+
+  <footer class="home-footer"><span>Guinea Health <b>AI</b></span><span>Prototype en développement · Guinée</span><a routerLink="/sources">Consulter les sources →</a></footer>
+</main>

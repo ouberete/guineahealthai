@@ -1,0 +1,29 @@
+<main class="auth-layout">
+  <aside class="auth-story">
+    <a class="brand" routerLink="/"><span class="brand-symbol">G<span>+</span></span><span>Guinea Health <b>AI</b></span></a>
+    <div class="story-content">
+      <p class="eyebrow">SÉCURISATION DE VOTRE COMPTE</p>
+      <h1>Une adresse confirmée.<br><span>Un accès sécurisé.</span></h1>
+      <p>La confirmation de votre adresse e-mail permet de protéger votre espace personnel.</p>
+    </div>
+    <div class="story-foot"><span></span> Information · Prévention · Orientation</div>
+  </aside>
+  <section class="auth-main">
+    <div class="auth-top"><a routerLink="/">← Retour à l’accueil</a><span>Prototype en développement</span></div>
+    <div class="auth-card">
+      <p class="eyebrow">CONFIRMATION DE L’ADRESSE</p>
+      <h2>Vérification de votre e-mail</h2>
+      @if (busy()) { <p class="intro">Nous vérifions votre lien de confirmation…</p> }
+      @if (success()) {
+        <p class="success" role="status">{{ success() }}</p>
+        <a class="primary-button verification-link" routerLink="/connexion">Continuer vers la connexion <span aria-hidden="true">→</span></a>
+      }
+      @if (error()) {
+        <p class="form-error" role="alert">{{ error() }}</p>
+        <p class="intro">Vous pouvez demander un nouvel e-mail depuis la page de connexion, après avoir saisi votre adresse e-mail.</p>
+        <a class="primary-button verification-link" routerLink="/connexion">Retour à la connexion <span aria-hidden="true">→</span></a>
+      }
+      <p class="privacy-note">Pour votre sécurité, le lien de confirmation est temporaire.</p>
+    </div>
+  </section>
+</main>

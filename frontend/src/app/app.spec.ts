@@ -4,13 +4,14 @@ import {
   provideHttpClientTesting,
 } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
 import { App } from './app';
 
 describe('App', () => {
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [App],
-      providers: [provideHttpClient(), provideHttpClientTesting()],
+      providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()],
     }).compileComponents();
   });
 
@@ -20,15 +21,22 @@ describe('App', () => {
 
   it('should create the app', () => {
     const fixture = TestBed.createComponent(App);
+    const http = TestBed.inject(HttpTestingController);
+    http.expectOne('/api/auth/csrf/').flush({ csrfToken: 'test-token' });
+    http.expectOne('/api/auth/me/').flush({ user: null });
     expect(fixture.componentInstance).toBeTruthy();
   });
 
   it('should display the Guinea Health AI welcome message', async () => {
     const fixture = TestBed.createComponent(App);
+    const http = TestBed.inject(HttpTestingController);
+    http.expectOne('/api/auth/csrf/').flush({ csrfToken: 'test-token' });
+    http.expectOne('/api/auth/me/').flush({ user: null });
     await fixture.whenStable();
     const compiled = fixture.nativeElement as HTMLElement;
-    expect(compiled.textContent).toContain('Votre santé mérite');
-    expect(compiled.textContent).toContain('Prototype non médical');
+    expect(compiled.textContent).toContain('La santé');
+    expect(compiled.textContent).toContain('mieux comprise');
+    expect(compiled.textContent).toContain('Prototype en développement');
   });
 
   it('should send the question to the API and display its answer and sources', () => {
@@ -44,6 +52,8 @@ describe('App', () => {
       }>;
     };
     const http = TestBed.inject(HttpTestingController);
+    http.expectOne('/api/auth/csrf/').flush({ csrfToken: 'test-token' });
+    http.expectOne('/api/auth/me/').flush({ user: null });
 
     app.draft.set('Comment prévenir le paludisme ?');
     app.sendMessage();
@@ -78,5 +88,35 @@ describe('App', () => {
     expect(answer?.grounded).toBe(true);
     expect(answer?.sources?.length).toBe(1);
     expect(answer?.sources?.[0]?.title).toBe('Guide de démonstration');
+  });
+
+  it('should keep previous conversations available during the session', () => {
+    const fixture = TestBed.createComponent(App);
+    const app = fixture.componentInstance as unknown as {
+      draft: { set: (value: string) => void };
+      sendMessage: () => void;
+      startNewConversation: () => void;
+      selectConversation: (id: number) => void;
+      messages: () => Array<{ role: string; content: string }>;
+      conversations: () => Array<{ id: number; title: string }>;
+    };
+    const http = TestBed.inject(HttpTestingController);
+    http.expectOne('/api/auth/csrf/').flush({ csrfToken: 'test-token' });
+    http.expectOne('/api/auth/me/').flush({ user: null });
+
+    app.draft.set('Comment prévenir le paludisme ?');
+    app.sendMessage();
+    const request = http.expectOne('/api/ask/');
+    request.flush({ answer: 'Consultez les sources approuvées.', grounded: true, sources: [] });
+
+    const previousId = app.conversations()[0]?.id;
+    expect(app.conversations()[0]?.title).toContain('Comment prévenir le paludisme');
+
+    app.startNewConversation();
+    expect(app.messages().some((message) => message.role === 'user')).toBe(false);
+
+    app.selectConversation(previousId!);
+    expect(app.messages().some((message) => message.content === 'Comment prévenir le paludisme ?')).toBe(true);
+    expect(app.messages().some((message) => message.content === 'Consultez les sources approuvées.')).toBe(true);
   });
 });

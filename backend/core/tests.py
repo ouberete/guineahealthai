@@ -5,12 +5,17 @@ from unittest.mock import patch
 from django.contrib import admin
 from django.contrib.auth import get_user_model
 from django.contrib.auth.models import Permission
+from django.contrib.auth.tokens import default_token_generator
+from django.core import mail
+from django.utils.encoding import force_bytes
+from django.utils.http import urlsafe_base64_encode
 from django.contrib.messages.storage.fallback import FallbackStorage
 from django.test import RequestFactory, TestCase
 from rest_framework.test import APIClient
 
+from core.api_views import email_verification_token_generator
 from core.admin import SourceDocumentAdmin
-from core.models import SourceChunk, SourceDocument, SourceReviewEvent
+from core.models import EmailVerification, SourceChunk, SourceDocument, SourceReviewEvent
 from django.core.management import call_command
 from django.core.management.base import CommandError
 from django.test import override_settings
@@ -262,3 +267,321 @@ class PdfImportCommandTests(TestCase):
                 organization="Organisation de test",
             )
         self.assertEqual(SourceDocument.objects.count(), 0)
+
+
+@override_settings(EMAIL_BACKEND="django.core.mail.backends.locmem.EmailBackend", SITE_URL="https://app.example.org")
+@patch("core.api_views.RegisterThrottle.allow_request", lambda self, request, view: True)
+class AccountApiTests(TestCase):
+    def setUp(self):
+        mail.outbox = []
+        self.client = APIClient()
+        self.user_model = get_user_model()
+
+    def register(self, email="personne@example.com", password="UnMotDePasse!2026"):
+        return self.client.post(
+            "/api/auth/register/",
+            {
+                "first_name": "Aminata",
+                "last_name": "Diallo",
+                "email": email,
+                "password": password,
+            },
+            format="json",
+        )
+
+    def register_verified(self, email="personne@example.com", password="UnMotDePasse!2026"):
+        response = self.register(email=email, password=password)
+        self.assertEqual(response.status_code, 201)
+        user = self.user_model.objects.get(email=email)
+        uid = urlsafe_base64_encode(force_bytes(user.pk))
+        token = email_verification_token_generator.make_token(user)
+        verified = self.client.post(
+            "/api/auth/email/verify/",
+            {"uid": uid, "token": token},
+            format="json",
+        )
+        self.assertEqual(verified.status_code, 200)
+        login_response = self.client.post(
+            "/api/auth/login/",
+            {"email": email, "password": password},
+            format="json",
+        )
+        self.assertEqual(login_response.status_code, 200)
+        return user
+
+    def test_registration_creates_unverified_account_and_sends_verification_email(self):
+        response = self.register()
+        self.assertEqual(response.status_code, 201)
+        self.assertIn("confirmer votre adresse", response.data["detail"])
+        user = self.user_model.objects.get(email="personne@example.com")
+        self.assertTrue(user.is_active)
+        self.assertIsNone(user.email_verification.verified_at)
+        self.assertEqual(len(mail.outbox), 1)
+        self.assertIn(
+            "https://app.example.org/email/verification",
+            mail.outbox[0].alternatives[0][0],
+        )
+        self.assertIn("&token=", mail.outbox[0].body)
+        self.assertNotIn("&amp;token=", mail.outbox[0].body)
+        self.assertEqual(self.client.get("/api/auth/me/").status_code, 403)
+        login_response = self.client.post(
+            "/api/auth/login/",
+            {"email": "personne@example.com", "password": "UnMotDePasse!2026"},
+            format="json",
+        )
+        self.assertEqual(login_response.status_code, 403)
+
+    def test_email_verification_activates_account_and_token_cannot_be_reused(self):
+        self.register()
+        user = self.user_model.objects.get(email="personne@example.com")
+        uid = urlsafe_base64_encode(force_bytes(user.pk))
+        token = email_verification_token_generator.make_token(user)
+        response = self.client.post(
+            "/api/auth/email/verify/",
+            {"uid": uid, "token": token},
+            format="json",
+        )
+        self.assertEqual(response.status_code, 200)
+        user.refresh_from_db()
+        self.assertTrue(user.is_active)
+        self.assertIsNotNone(user.email_verification.verified_at)
+        replay = self.client.post(
+            "/api/auth/email/verify/",
+            {"uid": uid, "token": token},
+            format="json",
+        )
+        self.assertEqual(replay.status_code, 200)
+        self.assertIn("déjà été confirmée", replay.data["detail"])
+        reset_attempt = self.client.post(
+            "/api/auth/password/reset/confirm/",
+            {"uid": uid, "token": token, "new_password": "AutreMotDePasse!2026"},
+            format="json",
+        )
+        self.assertEqual(reset_attempt.status_code, 400)
+
+    def test_email_verification_rejects_invalid_token(self):
+        self.register()
+        user = self.user_model.objects.get(email="personne@example.com")
+        uid = urlsafe_base64_encode(force_bytes(user.pk))
+        response = self.client.post(
+            "/api/auth/email/verify/",
+            {"uid": uid, "token": "invalid-token"},
+            format="json",
+        )
+        self.assertEqual(response.status_code, 400)
+        user.refresh_from_db()
+        self.assertTrue(user.is_active)
+        self.assertIsNone(user.email_verification.verified_at)
+
+    def test_email_verification_does_not_reactivate_a_disabled_account(self):
+        user = self.user_model.objects.create_user(
+            username="disabled@example.com",
+            email="disabled@example.com",
+            password="UnMotDePasse!2026",
+            is_active=False,
+        )
+        EmailVerification.objects.create(user=user)
+        uid = urlsafe_base64_encode(force_bytes(user.pk))
+        token = email_verification_token_generator.make_token(user)
+        response = self.client.post(
+            "/api/auth/email/verify/",
+            {"uid": uid, "token": token},
+            format="json",
+        )
+        self.assertEqual(response.status_code, 400)
+        user.refresh_from_db()
+        self.assertFalse(user.is_active)
+        self.assertIsNone(user.email_verification.verified_at)
+
+    def test_resend_verification_uses_generic_response(self):
+        self.register()
+        response = self.client.post(
+            "/api/auth/email/resend/",
+            {"email": "personne@example.com"},
+            format="json",
+        )
+        unknown = self.client.post(
+            "/api/auth/email/resend/",
+            {"email": "inconnu@example.com"},
+            format="json",
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.data, unknown.data)
+        self.assertEqual(len(mail.outbox), 2)
+
+    def test_registration_rejects_duplicate_email(self):
+        self.register()
+        response = self.register()
+        self.assertEqual(response.status_code, 400)
+
+    def test_login_and_logout(self):
+        self.user_model.objects.create_user(
+            username="personne@example.com",
+            email="personne@example.com",
+            password="UnMotDePasse!2026",
+        )
+        response = self.client.post(
+            "/api/auth/login/",
+            {"email": "personne@example.com", "password": "UnMotDePasse!2026"},
+            format="json",
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(self.client.get("/api/auth/me/").status_code, 200)
+        self.assertEqual(self.client.post("/api/auth/logout/").status_code, 204)
+        self.assertEqual(self.client.get("/api/auth/me/").status_code, 403)
+
+    def test_profile_can_be_updated(self):
+        self.register_verified()
+        response = self.client.patch(
+            "/api/auth/me/",
+            {"first_name": "Mariama", "last_name": "Bah", "email": "personne@example.com"},
+            format="json",
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.data["user"]["first_name"], "Mariama")
+        self.assertEqual(response.data["user"]["email"], "personne@example.com")
+
+    def test_profile_rejects_email_change_without_verification_flow(self):
+        self.register_verified()
+        response = self.client.patch(
+            "/api/auth/me/",
+            {"email": "nouvelle-adresse@example.com"},
+            format="json",
+        )
+        self.assertEqual(response.status_code, 400)
+        self.assertIn("confirmation dédiée", str(response.data))
+
+    def test_password_change_checks_current_password_and_preserves_session(self):
+        self.register_verified()
+        response = self.client.post(
+            "/api/auth/password/",
+            {"current_password": "UnMotDePasse!2026", "new_password": "NouveauMotDePasse!2026"},
+            format="json",
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(self.client.get("/api/auth/me/").status_code, 200)
+        user = self.user_model.objects.get(email="personne@example.com")
+        self.assertTrue(user.check_password("NouveauMotDePasse!2026"))
+
+    def test_password_reset_request_sends_email_without_disclosing_unknown_addresses(self):
+        self.user_model.objects.create_user(
+            username="reset@example.com",
+            email="reset@example.com",
+            password="UnMotDePasse!2026",
+        )
+        response = self.client.post(
+            "/api/auth/password/reset/",
+            {"email": "reset@example.com"},
+            format="json",
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(len(mail.outbox), 1)
+        self.assertIn(
+            "https://app.example.org/mot-de-passe/reinitialiser",
+            mail.outbox[0].alternatives[0][0],
+        )
+        self.assertIn("&token=", mail.outbox[0].body)
+        self.assertNotIn("&amp;token=", mail.outbox[0].body)
+        unknown = self.client.post(
+            "/api/auth/password/reset/",
+            {"email": "inconnu@example.com"},
+            format="json",
+        )
+        self.assertEqual(unknown.status_code, 200)
+        self.assertEqual(response.data, unknown.data)
+        self.assertEqual(len(mail.outbox), 1)
+
+    def test_password_reset_confirm_changes_password_and_invalidates_token(self):
+        user = self.user_model.objects.create_user(
+            username="reset@example.com",
+            email="reset@example.com",
+            password="UnMotDePasse!2026",
+        )
+        uid = urlsafe_base64_encode(force_bytes(user.pk))
+        token = default_token_generator.make_token(user)
+        response = self.client.post(
+            "/api/auth/password/reset/confirm/",
+            {
+                "uid": uid,
+                "token": token,
+                "new_password": "MotDePasseRenouvele!2026",
+            },
+            format="json",
+        )
+        self.assertEqual(response.status_code, 200)
+        user.refresh_from_db()
+        self.assertTrue(user.check_password("MotDePasseRenouvele!2026"))
+        replay = self.client.post(
+            "/api/auth/password/reset/confirm/",
+            {
+                "uid": uid,
+                "token": token,
+                "new_password": "EncoreUnMotDePasse!2026",
+            },
+            format="json",
+        )
+        self.assertEqual(replay.status_code, 400)
+
+    def test_password_reset_confirm_rejects_invalid_token(self):
+        user = self.user_model.objects.create_user(
+            username="reset@example.com",
+            email="reset@example.com",
+            password="UnMotDePasse!2026",
+        )
+        uid = urlsafe_base64_encode(force_bytes(user.pk))
+        response = self.client.post(
+            "/api/auth/password/reset/confirm/",
+            {"uid": uid, "token": "invalid-token", "new_password": "NouveauMotDePasse!2026"},
+            format="json",
+        )
+        self.assertEqual(response.status_code, 400)
+
+    def test_profile_and_password_require_authentication(self):
+        self.assertEqual(self.client.get("/api/auth/me/").status_code, 403)
+        response = self.client.post(
+            "/api/auth/password/",
+            {"current_password": "anything", "new_password": "NewPassword!2026"},
+            format="json",
+        )
+        self.assertEqual(response.status_code, 403)
+
+
+@patch("core.api_views.RegisterThrottle.allow_request", lambda self, request, view: True)
+class AccountCsrfTests(TestCase):
+    def test_registration_requires_csrf_token(self):
+        client = APIClient(enforce_csrf_checks=True)
+        response = client.post(
+            "/api/auth/register/",
+            {
+                "first_name": "Aminata",
+                "last_name": "Diallo",
+                "email": "csrf@example.com",
+                "password": "UnMotDePasse!2026",
+            },
+            format="json",
+        )
+        self.assertEqual(response.status_code, 403)
+
+    def test_csrf_endpoint_sets_cookie_for_account_forms(self):
+        client = APIClient(enforce_csrf_checks=True)
+        response = client.get("/api/auth/csrf/")
+        self.assertEqual(response.status_code, 200)
+        self.assertIn("csrftoken", response.cookies)
+        self.assertTrue(response.json()["csrfToken"])
+
+    def test_registration_succeeds_with_csrf_token(self):
+        client = APIClient(enforce_csrf_checks=True)
+        csrf_response = client.get("/api/auth/csrf/")
+        token = csrf_response.json()["csrfToken"]
+        response = client.post(
+            "/api/auth/register/",
+            {
+                "first_name": "Aminata",
+                "last_name": "Diallo",
+                "email": "csrf-valid@example.com",
+                "password": "UnMotDePasse!2026",
+            },
+            format="json",
+            HTTP_X_CSRFTOKEN=token,
+        )
+        self.assertEqual(response.status_code, 201)

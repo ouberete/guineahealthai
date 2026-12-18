@@ -1,0 +1,40 @@
+<section class="welcome-block">
+  <div class="welcome-heading">
+    <p class="eyebrow"><span class="eyebrow-line"></span> GUINEA HEALTH AI</p>
+    <h1>La santé,<br /><span>mieux comprise.</span></h1>
+    <p class="welcome-copy">
+      Prévention, symptômes, maladies courantes ou parcours de soins.
+      Posez votre question simplement : nous chercherons des repères utiles et compréhensibles.
+    </p>
+  </div>
+  <div class="welcome-visual" aria-hidden="true">
+    <div class="visual-orbit orbit-one"></div>
+    <div class="visual-orbit orbit-two"></div>
+    <div class="visual-monogram">G<span>+</span></div>
+    <span class="visual-label">GN · SANTÉ</span>
+  </div>
+</section>
+
+<div class="suggestions">
+  <div class="suggestions-heading">
+    <span>QUELQUES PISTES POUR COMMENCER</span>
+    <span class="suggestions-rule"></span>
+  </div>
+  <div class="suggestion-list">
+    <button type="button" (click)="suggestionSelected.emit('Comment prévenir le paludisme ?')">
+      <span class="suggestion-number">01</span>
+      <span class="suggestion-text"><strong>Prévenir le paludisme</strong><small>Gestes de prévention et protection</small></span>
+      <span class="suggestion-arrow" aria-hidden="true">↗</span>
+    </button>
+    <button type="button" (click)="suggestionSelected.emit('Quels sont les signes qui doivent m’alerter ?')">
+      <span class="suggestion-number">02</span>
+      <span class="suggestion-text"><strong>Reconnaître les symptômes</strong><small>Savoir quand demander conseil</small></span>
+      <span class="suggestion-arrow" aria-hidden="true">↗</span>
+    </button>
+    <button type="button" (click)="suggestionSelected.emit('Comment bien préparer une consultation médicale ?')">
+      <span class="suggestion-number">03</span>
+      <span class="suggestion-text"><strong>Préparer une consultation</strong><small>Les informations à ne pas oublier</small></span>
+      <span class="suggestion-arrow" aria-hidden="true">↗</span>
+    </button>
+  </div>
+</div>
