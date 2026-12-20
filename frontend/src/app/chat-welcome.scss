@@ -63,3 +63,26 @@
   .suggestion-list button { gap: 9px; padding: 9px 5px; }
   .suggestion-text small { font-size: 9px; }
 }
+/* Accueil de conversation — mise en scène plus éditoriale */
+.welcome-block{min-height:218px;padding:4px 4px 25px 0}
+.welcome-heading{max-width:590px}
+.eyebrow{font-size:8px;letter-spacing:1.6px}
+.welcome-block h1{font-size:clamp(43px,4.5vw,58px);letter-spacing:-3px;line-height:1.04}
+.welcome-copy{max-width:485px;color:#6f7e74;font-size:13px;line-height:1.8}
+.welcome-visual{width:166px;height:166px;flex-basis:166px;margin-right:8px}
+.visual-orbit{border-color:rgba(22,132,91,.16)}
+.orbit-two{inset:19px;border-color:rgba(22,132,91,.23)}
+.visual-monogram{font-size:56px}
+.visual-label{right:-9px;bottom:14px;padding:7px 9px;border:1px solid #e4eee5;border-radius:999px;background:#fff;font-size:7px}
+.suggestions{margin:25px 0 0 40px}
+.suggestions-heading{margin-bottom:12px;font-size:8px}
+.suggestion-list{gap:7px}
+.suggestion-list button{min-height:58px;padding:11px 13px;border:1px solid #e6ede6;border-radius:12px;background:rgba(255,255,255,.72);transition:transform .18s ease,border-color .18s ease,box-shadow .18s ease}
+.suggestion-list button:last-child{border-bottom:1px solid #e6ede6}
+.suggestion-list button:hover{transform:translateX(3px);border-color:#c7ddca;background:#fff;box-shadow:0 6px 20px rgba(25,55,39,.045)}
+.suggestion-number{display:grid;width:25px;height:25px;place-items:center;border-radius:8px;background:#edf5ee;color:#5d8a6b;font-size:8px}
+.suggestion-text strong{font-size:11px}
+.suggestion-text small{font-size:9px}
+.suggestion-arrow{display:grid;width:26px;height:26px;place-items:center;border:1px solid #e7eee7;border-radius:50%;background:#fff}
+@media(max-width:900px){.welcome-block{min-height:185px}.welcome-visual{width:128px;height:128px;flex-basis:128px}.welcome-block h1{font-size:44px}}
+@media(max-width:760px){.welcome-block{min-height:auto;padding-bottom:10px}.welcome-block h1{font-size:clamp(36px,8vw,46px)}.suggestions{margin:19px 0 0}.suggestion-list button{min-height:54px}}
