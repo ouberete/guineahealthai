@@ -48,7 +48,7 @@ describe('DocumentManagementPage', () => {
     expect(content).toContain('Guide national de prévention');
     expect(content).toContain('Brouillon');
     expect(content).toContain('Extraction terminée');
-    expect(content).toContain('0 chunks');
+    expect(content).toContain('0 segments');
   });
 
   it('queues vectorization only for an approved document and refreshes its status', () => {
