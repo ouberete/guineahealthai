@@ -43,8 +43,6 @@ def process_vectorization_job(job_id, lease_id):
     if len(chunk_ids) != job.total_chunks:
         raise ValueError("Le nombre de chunks a changé depuis la création de la tâche.")
 
-    # A reclaimed job starts from a clean staging area. Existing active vectors stay untouched.
-    VectorizationChunk.objects.filter(job_id=job.id).delete()
     for offset in range(0, len(chunk_ids), job.batch_size):
         batch_ids = chunk_ids[offset:offset + job.batch_size]
         chunks = list(
