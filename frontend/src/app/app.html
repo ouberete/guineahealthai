@@ -34,6 +34,10 @@
       </nav>
     </header>
 
+    <div class="chat-page-heading">
+      <div><span class="chat-overline">VOTRE ESPACE SANTÉ</span><h1>Assistant santé</h1></div>
+      <span class="chat-privacy"><i></i> Conversation privée</span>
+    </div>
     <section class="conversation" aria-label="Conversation avec Guinea Health AI">
       @if (messages().length === 1) {
         <app-chat-welcome (suggestionSelected)="useSuggestion($event)" />
