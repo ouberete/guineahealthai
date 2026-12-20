@@ -26,6 +26,7 @@ class DocumentProcessingJob(models.Model):
     max_attempts = models.PositiveSmallIntegerField(default=3)
     lease_id = models.UUIDField(null=True, blank=True, editable=False, db_index=True)
     error_message = models.TextField(blank=True)
+    warnings = models.JSONField(default=list, blank=True)
     created_by = models.ForeignKey(
         settings.AUTH_USER_MODEL,
         null=True,
