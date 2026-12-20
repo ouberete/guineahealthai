@@ -80,3 +80,18 @@
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; }
 }
+/* Assistant — hiérarchie de page et surfaces conversationnelles */
+.app-shell{background:#f7f9f6}
+.main-panel{background:radial-gradient(ellipse at 55% 0%,rgba(230,241,231,.42),transparent 37%),#fbfcfa}
+.topbar{position:sticky;top:0;z-index:15;flex:0 0 66px;background:rgba(255,255,255,.78);backdrop-filter:saturate(180%) blur(20px);-webkit-backdrop-filter:saturate(180%) blur(20px);border-color:rgba(35,72,53,.09)}
+.topbar-context{font-size:9px;letter-spacing:1.25px}
+.chat-page-heading{display:flex;align-items:flex-end;justify-content:space-between;gap:18px;width:min(100% - 72px,880px);margin:26px auto 0;padding:0 0 17px;border-bottom:1px solid rgba(35,72,53,.09)}
+.chat-overline{color:#16845b;font-size:8px;font-weight:750;letter-spacing:1.5px}
+.chat-page-heading h1{margin:5px 0 0;color:#173b32;font-size:23px;font-weight:650;letter-spacing:-.8px}
+.chat-privacy{display:flex;align-items:center;gap:7px;padding:7px 10px;border:1px solid #e2ebe2;border-radius:999px;background:rgba(255,255,255,.7);color:#718278;font-size:9px}
+.chat-privacy i{width:6px;height:6px;border-radius:50%;background:#16845b;box-shadow:0 0 0 3px #e8f4eb}
+.conversation{padding-top:30px}
+.message-list{gap:19px;margin-top:19px}
+.typing-indicator{padding:8px 12px;border:1px solid #e8eee8;border-radius:12px;background:rgba(255,255,255,.75)}
+@media(max-width:760px){.topbar{flex-basis:60px}.chat-page-heading{width:calc(100% - 36px);margin-top:20px;padding-bottom:13px}.chat-page-heading h1{font-size:20px}.chat-privacy{font-size:8px}.conversation{padding-top:22px}}
+@media(max-width:480px){.chat-page-heading{width:calc(100% - 28px)}.chat-privacy{padding:6px 8px}.chat-page-heading h1{font-size:18px}}
