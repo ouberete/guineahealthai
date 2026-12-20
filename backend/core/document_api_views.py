@@ -119,6 +119,7 @@ class ManagedSourceRetryView(APIView):
                     "attempts": job.attempts,
                     "max_attempts": job.max_attempts,
                     "error_message": "",
+                    "warnings": [],
                 },
             },
             status=status.HTTP_202_ACCEPTED,
