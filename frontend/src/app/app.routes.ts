@@ -13,8 +13,8 @@ import { authGuard } from './auth.guard';
 
 export const routes: Routes = [
   { path: '', component: HomePage, title: 'Guinea Health AI — Accueil' },
-  { path: 'assistant', component: App, title: 'Assistant santé — Guinea Health AI' },
-  { path: 'sources', component: SourceLibraryPage, title: 'Sources de référence — Guinea Health AI' },
+  { path: 'assistant', component: App, canActivate: [authGuard], data: { next: '/assistant' }, title: 'Assistant santé — Guinea Health AI' },
+  { path: 'sources', component: SourceLibraryPage, canActivate: [adminGuard], data: { next: '/sources' }, title: 'Sources de référence — Guinea Health AI' },
   { path: 'gestion/documents', component: DocumentManagementPage, canActivate: [adminGuard], title: 'Gestion documentaire — Guinea Health AI' },
   { path: 'connexion', component: AuthPage, data: { mode: 'login' }, title: 'Connexion — Guinea Health AI' },
   { path: 'inscription', component: AuthPage, data: { mode: 'register' }, title: 'Créer un compte — Guinea Health AI' },
