@@ -1,11 +1,15 @@
+import uuid
+from datetime import timedelta
 from unittest.mock import patch
 
 from django.contrib.auth import get_user_model
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import TestCase, override_settings
+from django.utils import timezone
 from rest_framework.test import APIClient
 
 from core.models import DocumentProcessingJob, SourceDocument
+from core.document_processing import recover_stale_document_jobs
 
 
 class FakePage:
@@ -82,6 +86,41 @@ class ManagedDocumentApiTests(TestCase):
         self.assertEqual(duplicate.status_code, 400)
         self.assertIn("déjà été importé", duplicate.data["detail"])
         self.assertEqual(SourceDocument.objects.count(), 1)
+
+    def test_stale_document_job_is_requeued_with_a_new_attempt_available(self):
+        self.client.force_authenticate(user=self.admin)
+        self.assertEqual(self.upload().status_code, 202)
+        job = DocumentProcessingJob.objects.get()
+        job.status = DocumentProcessingJob.Status.RUNNING
+        job.lease_id = uuid.uuid4()
+        job.attempts = 1
+        job.updated_at = timezone.now() - timedelta(hours=1)
+        job.save(update_fields=["status", "lease_id", "attempts", "updated_at"])
+
+        self.assertEqual(recover_stale_document_jobs(), 1)
+
+        job.refresh_from_db()
+        self.assertEqual(job.status, DocumentProcessingJob.Status.QUEUED)
+        self.assertEqual(job.step, DocumentProcessingJob.Step.QUEUED)
+        self.assertIsNone(job.lease_id)
+        self.assertIn("remise en file", job.error_message)
+
+    def test_stale_document_job_at_retry_limit_is_failed(self):
+        self.client.force_authenticate(user=self.admin)
+        self.assertEqual(self.upload().status_code, 202)
+        job = DocumentProcessingJob.objects.get()
+        job.status = DocumentProcessingJob.Status.RUNNING
+        job.lease_id = uuid.uuid4()
+        job.attempts = job.max_attempts
+        job.updated_at = timezone.now() - timedelta(hours=1)
+        job.save(update_fields=["status", "lease_id", "attempts", "updated_at"])
+
+        self.assertEqual(recover_stale_document_jobs(), 1)
+
+        job.refresh_from_db()
+        self.assertEqual(job.status, DocumentProcessingJob.Status.FAILED)
+        self.assertIsNone(job.lease_id)
+        self.assertIn("Nombre maximal", job.error_message)
 
     def test_invalid_pdf_signature_is_rejected(self):
         self.client.force_authenticate(user=self.admin)
