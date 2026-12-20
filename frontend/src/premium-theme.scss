@@ -1,0 +1,88 @@
+/* Guinea Health AI — quiet, native-feeling interface system */
+:root {
+  color-scheme: light;
+  --gh-ink: #173b32;
+  --gh-ink-strong: #102f27;
+  --gh-green: #16845b;
+  --gh-green-soft: #eaf4ed;
+  --gh-paper: #f7f9f6;
+  --gh-surface: rgba(255,255,255,.88);
+  --gh-line: rgba(35,72,53,.10);
+  --gh-muted: #78877e;
+  --gh-shadow: 0 12px 36px rgba(25,55,39,.055), 0 2px 8px rgba(25,55,39,.025);
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Segoe UI", sans-serif;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+html { scroll-behavior: smooth; }
+body { background: var(--gh-paper); }
+button, input, textarea, select { font: inherit; }
+a, button, input, textarea, select { -webkit-tap-highlight-color: transparent; }
+:focus-visible { outline: 3px solid rgba(22,132,91,.32); outline-offset: 2px; }
+
+/* Shared surfaces and controls */
+.home-page, .library-page, .account-page, .document-page, .auth-layout,
+.app-shell { font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Segoe UI", sans-serif !important; }
+.home-header, .library-header, .account-header, .document-header, .topbar {
+  background: rgba(255,255,255,.76) !important;
+  -webkit-backdrop-filter: saturate(180%) blur(18px);
+  backdrop-filter: saturate(180%) blur(18px);
+  border-color: var(--gh-line) !important;
+}
+.brand-symbol, .brand-mark, .avatar, .profile-avatar { transition: transform .2s ease, background-color .2s ease; }
+.nav-cta, .account-signup, .button-primary, .primary-button, .form-bottom button,
+.access-state button, .send-button {
+  border-radius: 10px !important;
+  box-shadow: 0 2px 5px rgba(16,65,44,.10), inset 0 1px rgba(255,255,255,.12);
+  transition: transform .18s ease, box-shadow .18s ease, background-color .18s ease !important;
+}
+.nav-cta:hover, .account-signup:hover, .button-primary:hover, .primary-button:hover:not(:disabled),
+.form-bottom button:hover, .access-state button:hover, .send-button:hover:not(:disabled) {
+  transform: translateY(-1px);
+  box-shadow: 0 6px 15px rgba(16,65,44,.16);
+}
+.auth-card input, .account-card input, .field input, .field select, .search-field,
+.composer, .file-drop { border-radius: 11px !important; }
+.auth-card input:focus, .account-card input:focus, .field input:focus, .field select:focus,
+.search-field:focus-within, .composer:focus-within {
+  border-color: rgba(22,132,91,.55) !important;
+  box-shadow: 0 0 0 4px rgba(22,132,91,.09) !important;
+}
+.source-card, .account-card, .account-nav, .upload-section, .inventory-section,
+.workflow-card, .state-panel, .auth-card, .suggestion-list button {
+  border-radius: 14px !important;
+}
+.source-card, .account-card, .upload-section, .inventory-section, .workflow-card {
+  box-shadow: var(--gh-shadow);
+}
+.source-card:hover { transform: translateY(-3px); box-shadow: 0 16px 38px rgba(25,55,39,.09); }
+.filter-list button { border-radius: 999px !important; }
+.message.assistant-message .message-body {
+  border-radius: 5px 16px 16px 16px !important;
+  box-shadow: 0 5px 20px rgba(25,55,39,.035) !important;
+}
+.message.user-message .message-body { border-radius: 16px 16px 5px 16px !important; }
+.sidebar { background: linear-gradient(180deg,#f2f6f1 0%,#eef4ee 100%) !important; }
+.new-chat { border-radius: 11px !important; box-shadow: 0 2px 8px rgba(25,55,39,.035); }
+.history-item { border-radius: 9px !important; }
+.sidebar-intro { border-radius: 0 12px 12px 0; }
+.composer { box-shadow: 0 8px 28px rgba(25,55,39,.065) !important; }
+.disclaimer { border-radius: 11px !important; }
+.home-hero { isolation: isolate; }
+.art-ring, .visual-orbit { border-color: rgba(22,132,91,.15) !important; }
+.art-center, .visual-monogram { text-shadow: 0 3px 18px rgba(22,132,91,.06); }
+.home-footer, .library-footer, .document-footer { border-color: var(--gh-line) !important; }
+.auth-story { background: radial-gradient(ellipse at 85% 82%,rgba(64,147,104,.24),transparent 36%), #153b32 !important; }
+.auth-story:after { pointer-events:none; }
+.auth-card { padding: clamp(0px,2vw,10px); }
+.account-content, .library-content, .document-content { animation: gh-enter .45s cubic-bezier(.2,.7,.2,1) both; }
+@keyframes gh-enter { from { opacity:0; transform:translateY(7px); } to { opacity:1; transform:translateY(0); } }
+@media (max-width:760px) {
+  .home-header, .library-header, .account-header { -webkit-backdrop-filter: saturate(180%) blur(14px); backdrop-filter: saturate(180%) blur(14px); }
+  .source-card { box-shadow: 0 5px 18px rgba(25,55,39,.045); }
+}
+@media (prefers-reduced-motion: reduce) {
+  *,*::before,*::after { scroll-behavior:auto !important; animation-duration:.01ms !important; animation-iteration-count:1 !important; transition-duration:.01ms !important; }
+}
