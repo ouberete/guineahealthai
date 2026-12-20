@@ -75,6 +75,7 @@ class ManagedSourceUploadView(APIView):
             "attempts": job.attempts,
             "max_attempts": job.max_attempts,
             "error_message": "",
+            "warnings": [],
             "started_at": None,
             "finished_at": None,
         }
