@@ -1,4 +1,6 @@
 import io
+import uuid
+from datetime import timedelta
 
 from django.db import transaction
 from django.utils import timezone
@@ -10,23 +12,32 @@ from core.rag.chunking import split_text_with_pages
 MAX_FILE_BYTES = 25 * 1024 * 1024
 MAX_PAGES = 500
 MIN_TEXT_CHARS = 200
+STALE_JOB_AFTER = timedelta(minutes=30)
 
 
-def process_document_job(job_id):
-    """Extract and chunk a stored PDF; vectorization remains approval-gated."""
-    with transaction.atomic():
-        job = (
-            DocumentProcessingJob.objects.select_for_update()
-            .select_related("source")
-            .get(pk=job_id)
-        )
-        if job.status != DocumentProcessingJob.Status.RUNNING:
-            return
-        source = job.source
-        job.step = DocumentProcessingJob.Step.EXTRACTING
-        job.save(update_fields=["step", "updated_at"])
-        with source.source_file.open("rb") as original_file:
-            file_bytes = original_file.read()
+class JobLeaseLost(Exception):
+    """Raised when a worker no longer owns the job lease."""
+
+
+def _heartbeat(job_id, lease_id, **fields):
+    values = {"updated_at": timezone.now(), **fields}
+    if not DocumentProcessingJob.objects.filter(
+        pk=job_id,
+        status=DocumentProcessingJob.Status.RUNNING,
+        lease_id=lease_id,
+    ).update(**values):
+        raise JobLeaseLost("Le bail de traitement a expiré ; le worker a perdu la tâche.")
+
+
+def process_document_job(job_id, lease_id):
+    """Extract and chunk a stored PDF while continuously renewing its worker lease."""
+    job = DocumentProcessingJob.objects.select_related("source").get(pk=job_id)
+    if job.lease_id != lease_id or job.status != DocumentProcessingJob.Status.RUNNING:
+        raise JobLeaseLost("Le worker ne possède plus cette tâche.")
+    source = job.source
+    _heartbeat(job_id, lease_id, step=DocumentProcessingJob.Step.EXTRACTING)
+    with source.source_file.open("rb") as original_file:
+        file_bytes = original_file.read()
 
     if not file_bytes.startswith(b"%PDF-") or len(file_bytes) > MAX_FILE_BYTES:
         raise ValueError("Le fichier stocké n'est pas un PDF valide ou dépasse 25 Mio.")
@@ -44,6 +55,8 @@ def process_document_job(job_id):
             page_texts.append(page.extract_text() or "")
         except Exception as exc:
             raise ValueError(f"Impossible d'extraire le texte de la page {page_number}.") from exc
+        # Page-level heartbeat prevents long PDFs from looking abandoned.
+        _heartbeat(job_id, lease_id)
 
     extracted_text = "\n\n".join(
         f"[Page {index}]\n{text.strip()}"
@@ -56,16 +69,20 @@ def process_document_job(job_id):
             "Le PDF est peut-être numérisé : l'OCR n'est pas encore disponible."
         )
 
+    pieces = split_text_with_pages(extracted_text)
+    if not pieces:
+        raise ValueError("Aucun segment exploitable n'a été produit.")
+
     with transaction.atomic():
-        job = DocumentProcessingJob.objects.select_for_update().select_related("source").get(pk=job_id)
+        job = DocumentProcessingJob.objects.select_for_update().get(pk=job_id)
+        if job.status != DocumentProcessingJob.Status.RUNNING or job.lease_id != lease_id:
+            raise JobLeaseLost("Le bail de traitement a expiré avant l'enregistrement.")
         source = SourceDocument.objects.select_for_update().get(pk=job.source_id)
         if source.status != SourceDocument.Status.DRAFT:
             raise ValueError("Le document a changé d'état pendant son traitement.")
         job.step = DocumentProcessingJob.Step.CHUNKING
+        job.updated_at = timezone.now()
         job.save(update_fields=["step", "updated_at"])
-        pieces = split_text_with_pages(extracted_text)
-        if not pieces:
-            raise ValueError("Aucun segment exploitable n'a été produit.")
         SourceChunk.objects.filter(source=source).delete()
         SourceChunk.objects.bulk_create([
             SourceChunk(
@@ -84,15 +101,48 @@ def process_document_job(job_id):
         job.step = DocumentProcessingJob.Step.COMPLETED
         job.error_message = ""
         job.finished_at = timezone.now()
-        job.save(update_fields=["status", "step", "error_message", "finished_at", "updated_at"])
+        job.lease_id = None
+        job.save(update_fields=[
+            "status", "step", "error_message", "finished_at", "lease_id", "updated_at",
+        ])
+
+
+def recover_stale_document_jobs(now=None):
+    """Requeue abandoned jobs, or close them once their retry budget is exhausted."""
+    now = now or timezone.now()
+    cutoff = now - STALE_JOB_AFTER
+    recovered = 0
+    with transaction.atomic():
+        jobs = DocumentProcessingJob.objects.select_for_update(skip_locked=True).filter(
+            status=DocumentProcessingJob.Status.RUNNING,
+            updated_at__lt=cutoff,
+        )
+        for job in jobs:
+            job.lease_id = None
+            job.finished_at = None
+            if job.attempts < job.max_attempts:
+                job.status = DocumentProcessingJob.Status.QUEUED
+                job.step = DocumentProcessingJob.Step.QUEUED
+                job.error_message = "Worker interrompu. La tâche a été remise en file automatiquement."
+            else:
+                job.status = DocumentProcessingJob.Status.FAILED
+                job.error_message = "Nombre maximal de tentatives atteint après interruption du worker."
+                job.finished_at = now
+            job.save(update_fields=[
+                "status", "step", "lease_id", "error_message", "finished_at", "updated_at",
+            ])
+            recovered += 1
+    return recovered
 
 
 def process_next_document_job():
-    """Claim one queued job safely; multiple PostgreSQL workers may run together."""
+    """Recover abandoned work, then claim one queued job with an exclusive lease."""
+    recover_stale_document_jobs()
+    lease_id = uuid.uuid4()
     with transaction.atomic():
         job = (
             DocumentProcessingJob.objects.select_for_update(skip_locked=True)
-            .filter(status=DocumentProcessingJob.Status.QUEUED)
+            .filter(status=DocumentProcessingJob.Status.QUEUED, attempts__lt=models_f("max_attempts"))
             .order_by("created_at")
             .first()
         )
@@ -103,20 +153,29 @@ def process_next_document_job():
         job.attempts += 1
         job.started_at = timezone.now()
         job.finished_at = None
+        job.lease_id = lease_id
         job.error_message = ""
         job.save(update_fields=[
             "status", "step", "attempts", "started_at", "finished_at",
-            "error_message", "updated_at",
+            "lease_id", "error_message", "updated_at",
         ])
         job_id = job.pk
 
     try:
-        process_document_job(job_id)
+        process_document_job(job_id, lease_id)
+    except JobLeaseLost:
+        # A recovery worker already reclaimed this task; the old worker must not overwrite it.
+        pass
     except Exception as exc:
-        with transaction.atomic():
-            job = DocumentProcessingJob.objects.select_for_update().get(pk=job_id)
-            job.status = DocumentProcessingJob.Status.FAILED
-            job.error_message = str(exc)[:1000] or "Erreur de traitement inconnue."
-            job.finished_at = timezone.now()
-            job.save(update_fields=["status", "error_message", "finished_at", "updated_at"])
+        DocumentProcessingJob.objects.filter(
+            pk=job_id,
+            status=DocumentProcessingJob.Status.RUNNING,
+            lease_id=lease_id,
+        ).update(
+            status=DocumentProcessingJob.Status.FAILED,
+            error_message=str(exc)[:1000] or "Erreur de traitement inconnue.",
+            finished_at=timezone.now(),
+            lease_id=None,
+            updated_at=timezone.now(),
+        )
     return True
