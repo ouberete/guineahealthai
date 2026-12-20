@@ -53,7 +53,7 @@ describe('App', () => {
     };
     const http = TestBed.inject(HttpTestingController);
     http.expectOne('/api/auth/csrf/').flush({ csrfToken: 'test-token' });
-    http.expectOne('/api/auth/me/').flush({ user: null });
+    http.expectOne('/api/auth/me/').flush({ user: { id: 7, email: 'verified@example.com', first_name: 'Test', last_name: 'User', date_joined: '2026-01-01T00:00:00Z', is_staff: false } });
 
     app.draft.set('Comment prévenir le paludisme ?');
     app.sendMessage();
@@ -102,7 +102,7 @@ describe('App', () => {
     };
     const http = TestBed.inject(HttpTestingController);
     http.expectOne('/api/auth/csrf/').flush({ csrfToken: 'test-token' });
-    http.expectOne('/api/auth/me/').flush({ user: null });
+    http.expectOne('/api/auth/me/').flush({ user: { id: 7, email: 'verified@example.com', first_name: 'Test', last_name: 'User', date_joined: '2026-01-01T00:00:00Z', is_staff: false } });
 
     app.draft.set('Comment prévenir le paludisme ?');
     app.sendMessage();
