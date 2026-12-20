@@ -20,6 +20,11 @@ class FakeReader:
         self.pages = [FakePage(), FakePage()]
 
 
+class EmptyPage:
+    def extract_text(self):
+        return ""
+
+
 @override_settings(MEDIA_ROOT="/tmp/guineahealthai-processing-tests")
 class DocumentProcessingWorkerTests(TestCase):
     def setUp(self):
@@ -63,6 +68,21 @@ class DocumentProcessingWorkerTests(TestCase):
         self.assertIn("Texte extrait insuffisant", self.job.error_message)
         self.assertEqual(self.source.status, SourceDocument.Status.DRAFT)
         self.assertEqual(self.source.content_text, "")
+
+    @patch("core.document_processing.PdfReader", FakeReader)
+    def test_worker_persists_warning_for_pages_without_extractable_text(self):
+        class PartialReader(FakeReader):
+            def __init__(self, stream, strict=False):
+                self.pages = [FakePage(), EmptyPage()]
+
+        with patch("core.document_processing.PdfReader", PartialReader):
+            self.assertTrue(process_next_document_job())
+
+        self.job.refresh_from_db()
+        self.source.refresh_from_db()
+        self.assertEqual(self.job.status, DocumentProcessingJob.Status.SUCCEEDED)
+        self.assertEqual(self.source.status, SourceDocument.Status.DRAFT)
+        self.assertTrue(any("page" in warning.lower() and "2" in warning for warning in self.job.warnings))
 
     def test_worker_returns_false_when_queue_is_empty(self):
         self.job.delete()
