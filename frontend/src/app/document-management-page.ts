@@ -60,6 +60,16 @@ export class DocumentManagementPage {
     });
   }
 
+  protected get processingCount(): number {
+    return this.items().filter((item) =>
+      item.processing?.status === 'queued' || item.processing?.status === 'running',
+    ).length;
+  }
+
+  protected get approvedCount(): number {
+    return this.items().filter((item) => item.status === 'approved').length;
+  }
+
   protected get visibleItems(): ManagedSource[] {
     const filter = this.activeFilter();
     return filter === 'all' ? this.items() : this.items().filter((item) => item.status === filter);
