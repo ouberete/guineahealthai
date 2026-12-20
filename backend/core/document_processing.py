@@ -3,6 +3,7 @@ import uuid
 from datetime import timedelta
 
 from django.db import transaction
+from django.db.models import F
 from django.utils import timezone
 from pypdf import PdfReader
 
@@ -142,7 +143,7 @@ def process_next_document_job():
     with transaction.atomic():
         job = (
             DocumentProcessingJob.objects.select_for_update(skip_locked=True)
-            .filter(status=DocumentProcessingJob.Status.QUEUED, attempts__lt=models_f("max_attempts"))
+            .filter(status=DocumentProcessingJob.Status.QUEUED, attempts__lt=F("max_attempts"))
             .order_by("created_at")
             .first()
         )
