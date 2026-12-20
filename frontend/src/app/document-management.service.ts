@@ -7,6 +7,7 @@ export type ProcessingState = {
   attempts: number;
   max_attempts: number;
   error_message: string;
+  warnings: string[];
   started_at?: string | null;
   finished_at?: string | null;
 };
