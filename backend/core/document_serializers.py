@@ -60,6 +60,7 @@ class ManagedSourceSerializer(serializers.ModelSerializer):
             "attempts": job.attempts,
             "max_attempts": job.max_attempts,
             "error_message": job.error_message,
+            "warnings": job.warnings,
             "started_at": job.started_at,
             "finished_at": job.finished_at,
         }
