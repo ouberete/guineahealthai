@@ -1,3 +1,5 @@
+import uuid
+
 from django.conf import settings
 from django.db import models
 from pgvector.django import VectorField
@@ -21,6 +23,9 @@ class VectorizationJob(models.Model):
     batch_size = models.PositiveSmallIntegerField(default=8)
     total_chunks = models.PositiveIntegerField(default=0)
     processed_chunks = models.PositiveIntegerField(default=0)
+    attempts = models.PositiveSmallIntegerField(default=0)
+    max_attempts = models.PositiveSmallIntegerField(default=3)
+    lease_id = models.UUIDField(null=True, blank=True, editable=False, db_index=True)
     error_message = models.TextField(blank=True)
     created_by = models.ForeignKey(
         settings.AUTH_USER_MODEL,
