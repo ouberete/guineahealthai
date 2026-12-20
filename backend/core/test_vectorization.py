@@ -1,12 +1,15 @@
+import uuid
+from datetime import timedelta
 from unittest.mock import patch
 
 from django.contrib.auth import get_user_model
 from django.test import TestCase
+from django.utils import timezone
 from rest_framework.test import APIClient
 
 from core.models import SourceChunk, SourceDocument, VectorizationChunk, VectorizationJob
 from core.rag.ollama import OllamaError
-from core.vectorization import process_next_vectorization_job
+from core.vectorization import process_next_vectorization_job, recover_stale_vectorization_jobs
 
 
 class VectorizationWorkerTests(TestCase):
@@ -82,6 +85,42 @@ class VectorizationWorkerTests(TestCase):
         self.assertEqual(self.chunks[0].embedding[0], 0.05)
         self.assertEqual(self.chunks[1].embedding[0], 0.05)
         self.assertEqual(VectorizationChunk.objects.count(), 0)
+
+    def test_stale_running_job_is_requeued_and_staging_is_discarded(self):
+        self.job.status = VectorizationJob.Status.RUNNING
+        self.job.lease_id = uuid.uuid4()
+        self.job.attempts = 1
+        self.job.updated_at = timezone.now() - timedelta(hours=1)
+        self.job.save(update_fields=["status", "lease_id", "attempts", "updated_at"])
+        VectorizationChunk.objects.create(
+            job=self.job,
+            source_chunk=self.chunks[0],
+            embedding=[0.3] * 1024,
+            content_sha256="a" * 64,
+        )
+
+        self.assertEqual(recover_stale_vectorization_jobs(), 1)
+
+        self.job.refresh_from_db()
+        self.assertEqual(self.job.status, VectorizationJob.Status.QUEUED)
+        self.assertIsNone(self.job.lease_id)
+        self.assertEqual(self.job.processed_chunks, 0)
+        self.assertEqual(VectorizationChunk.objects.count(), 0)
+        self.assertEqual(self.chunks[0].embedding[0], 0.05)
+
+    def test_stale_job_at_retry_limit_is_closed_as_failed(self):
+        self.job.status = VectorizationJob.Status.RUNNING
+        self.job.lease_id = uuid.uuid4()
+        self.job.attempts = self.job.max_attempts
+        self.job.updated_at = timezone.now() - timedelta(hours=1)
+        self.job.save(update_fields=["status", "lease_id", "attempts", "updated_at"])
+
+        self.assertEqual(recover_stale_vectorization_jobs(), 1)
+
+        self.job.refresh_from_db()
+        self.assertEqual(self.job.status, VectorizationJob.Status.FAILED)
+        self.assertIsNone(self.job.lease_id)
+        self.assertIn("Nombre maximal", self.job.error_message)
 
     def test_worker_does_nothing_when_queue_is_empty(self):
         self.job.delete()
