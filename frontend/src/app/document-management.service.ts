@@ -5,6 +5,7 @@ export type ProcessingState = {
   status: 'queued' | 'running' | 'succeeded' | 'failed';
   step: string;
   attempts: number;
+  max_attempts: number;
   error_message: string;
   started_at?: string | null;
   finished_at?: string | null;
@@ -18,6 +19,8 @@ export type VectorizationState = {
   batch_size: number;
   total_chunks: number;
   processed_chunks: number;
+  attempts: number;
+  max_attempts: number;
   error_message: string;
   created_at: string;
   started_at?: string | null;
