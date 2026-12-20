@@ -4,6 +4,7 @@ from unittest.mock import patch
 
 from django.contrib.auth import get_user_model
 from django.core.files.uploadedfile import SimpleUploadedFile
+from django.db import IntegrityError, transaction
 from django.test import TestCase, override_settings
 from django.utils import timezone
 from rest_framework.test import APIClient
@@ -129,6 +130,23 @@ class ManagedDocumentApiTests(TestCase):
         response = self.upload(content=b"not a PDF file")
         self.assertEqual(response.status_code, 400)
         self.assertEqual(SourceDocument.objects.count(), 0)
+
+    def test_database_prevents_duplicate_non_empty_file_hashes(self):
+        SourceDocument.objects.create(
+            title="Premier document",
+            file_sha256="a" * 64,
+        )
+        with self.assertRaises(IntegrityError):
+            with transaction.atomic():
+                SourceDocument.objects.create(
+                    title="Document dupliqué",
+                    file_sha256="a" * 64,
+                )
+
+    def test_database_allows_multiple_documents_without_file_hash(self):
+        SourceDocument.objects.create(title="Document manuel 1")
+        SourceDocument.objects.create(title="Document manuel 2")
+        self.assertEqual(SourceDocument.objects.filter(file_sha256="").count(), 2)
 
 
     def test_failed_processing_job_can_be_retried_without_overwriting_history(self):
