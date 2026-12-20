@@ -95,7 +95,8 @@ class ManagedDocumentApiTests(TestCase):
         job.lease_id = uuid.uuid4()
         job.attempts = 1
         job.updated_at = timezone.now() - timedelta(hours=1)
-        job.save(update_fields=["status", "lease_id", "attempts", "updated_at"])
+        job.save(update_fields=["status", "lease_id", "attempts"])
+        DocumentProcessingJob.objects.filter(pk=job.pk).update(updated_at=timezone.now() - timedelta(hours=1))
 
         self.assertEqual(recover_stale_document_jobs(), 1)
 
