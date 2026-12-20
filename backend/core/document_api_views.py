@@ -25,6 +25,8 @@ def vectorization_payload(job):
         "batch_size": job.batch_size,
         "total_chunks": job.total_chunks,
         "processed_chunks": job.processed_chunks,
+        "attempts": job.attempts,
+        "max_attempts": job.max_attempts,
         "error_message": job.error_message,
         "created_at": job.created_at,
         "started_at": job.started_at,
