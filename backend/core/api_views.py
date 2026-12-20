@@ -16,7 +16,7 @@ from django.views.decorators.csrf import csrf_protect, ensure_csrf_cookie
 from rest_framework import serializers, status
 from rest_framework.authentication import SessionAuthentication
 from rest_framework.generics import ListAPIView
-from rest_framework.permissions import AllowAny, IsAuthenticated
+from rest_framework.permissions import AllowAny, BasePermission, IsAdminUser, IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.throttling import AnonRateThrottle
 from rest_framework.views import APIView
@@ -416,12 +416,19 @@ class AskQuestionSerializer(serializers.Serializer):
         return value.strip()
 
 
+class HasVerifiedEmail(BasePermission):
+    message = "Confirmez votre adresse e-mail pour utiliser l’assistant santé."
+
+    def has_permission(self, request, view):
+        return bool(request.user and request.user.is_authenticated and is_email_verified(request.user))
+
+
 class AskQuestionThrottle(AnonRateThrottle):
     scope = "health_ask"
 
 
 class AskQuestionView(APIView):
-    permission_classes = [AllowAny]
+    permission_classes = [IsAuthenticated, HasVerifiedEmail]
     throttle_classes = [AskQuestionThrottle]
 
     def post(self, request):
@@ -452,7 +459,7 @@ class AskQuestionView(APIView):
 
 class ApprovedSourceListView(ListAPIView):
     serializer_class = ApprovedSourceSerializer
-    permission_classes = [AllowAny]
+    permission_classes = [IsAdminUser]
     pagination_class = None
 
     def get_queryset(self):
