@@ -91,7 +91,8 @@ class VectorizationWorkerTests(TestCase):
         self.job.lease_id = uuid.uuid4()
         self.job.attempts = 1
         self.job.updated_at = timezone.now() - timedelta(hours=1)
-        self.job.save(update_fields=["status", "lease_id", "attempts", "updated_at"])
+        self.job.save(update_fields=["status", "lease_id", "attempts"])
+        DocumentProcessingJob.objects.filter(pk=job.pk).update(updated_at=timezone.now() - timedelta(hours=1))
         VectorizationChunk.objects.create(
             job=self.job,
             source_chunk=self.chunks[0],
@@ -113,7 +114,8 @@ class VectorizationWorkerTests(TestCase):
         self.job.lease_id = uuid.uuid4()
         self.job.attempts = self.job.max_attempts
         self.job.updated_at = timezone.now() - timedelta(hours=1)
-        self.job.save(update_fields=["status", "lease_id", "attempts", "updated_at"])
+        self.job.save(update_fields=["status", "lease_id", "attempts"])
+        VectorizationJob.objects.filter(pk=self.job.pk).update(updated_at=timezone.now() - timedelta(hours=1))
 
         self.assertEqual(recover_stale_vectorization_jobs(), 1)
 
