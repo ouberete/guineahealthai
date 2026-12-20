@@ -11,6 +11,7 @@ from django.utils.encoding import force_bytes
 from django.utils.http import urlsafe_base64_encode
 from django.contrib.messages.storage.fallback import FallbackStorage
 from django.test import RequestFactory, TestCase
+from django.utils import timezone
 from rest_framework.test import APIClient
 
 from core.api_views import email_verification_token_generator
@@ -41,7 +42,23 @@ class ApprovedSourcesApiTests(TestCase):
             status=SourceDocument.Status.DRAFT,
         )
 
-    def test_only_approved_sources_are_listed(self):
+    def test_catalogue_requires_admin_even_for_anonymous_and_regular_users(self):
+        self.assertIn(self.client.get("/api/sources/").status_code, (401, 403))
+        regular_user = get_user_model().objects.create_user(
+            username="catalogue-user",
+            password="StrongTestPassword!2026",
+            is_staff=False,
+        )
+        self.client.force_authenticate(user=regular_user)
+        self.assertEqual(self.client.get("/api/sources/").status_code, 403)
+
+    def test_admin_sees_only_approved_sources_without_internal_content(self):
+        admin_user = get_user_model().objects.create_user(
+            username="catalogue-admin",
+            password="StrongTestPassword!2026",
+            is_staff=True,
+        )
+        self.client.force_authenticate(user=admin_user)
         response = self.client.get("/api/sources/")
         self.assertEqual(response.status_code, 200)
         self.assertEqual(len(response.data), 1)
@@ -53,7 +70,35 @@ class AskQuestionApiTests(TestCase):
     def setUp(self):
         self.client = APIClient()
 
-    def test_question_is_required(self):
+    def test_assistant_rejects_anonymous_users(self):
+        response = self.client.post(
+            "/api/ask/",
+            {"question": "Comment prévenir le paludisme ?"},
+            format="json",
+        )
+        self.assertIn(response.status_code, (401, 403))
+
+    def test_assistant_rejects_authenticated_but_unverified_users(self):
+        user = get_user_model().objects.create_user(
+            username="unverified-assistant",
+            password="StrongTestPassword!2026",
+        )
+        EmailVerification.objects.create(user=user)
+        self.client.force_authenticate(user=user)
+        response = self.client.post(
+            "/api/ask/",
+            {"question": "Comment prévenir le paludisme ?"},
+            format="json",
+        )
+        self.assertEqual(response.status_code, 403)
+
+    def test_question_is_required_for_verified_users(self):
+        user = get_user_model().objects.create_user(
+            username="verified-assistant",
+            password="StrongTestPassword!2026",
+        )
+        EmailVerification.objects.create(user=user, verified_at=timezone.now())
+        self.client.force_authenticate(user=user)
         response = self.client.post("/api/ask/", {}, format="json")
         self.assertEqual(response.status_code, 400)
 
@@ -66,6 +111,12 @@ class AskQuestionApiTests(TestCase):
         },
     )
     def test_returns_grounded_answer_and_sources(self, answer_mock):
+        user = get_user_model().objects.create_user(
+            username="verified-answer",
+            password="StrongTestPassword!2026",
+        )
+        EmailVerification.objects.create(user=user, verified_at=timezone.now())
+        self.client.force_authenticate(user=user)
         response = self.client.post(
             "/api/ask/",
             {"question": "Que faire en cas de fièvre ?"},
@@ -81,6 +132,12 @@ class AskQuestionApiTests(TestCase):
         side_effect=OllamaError("private upstream detail"),
     )
     def test_ollama_failure_returns_safe_service_error(self, answer_mock):
+        user = get_user_model().objects.create_user(
+            username="verified-error",
+            password="StrongTestPassword!2026",
+        )
+        EmailVerification.objects.create(user=user, verified_at=timezone.now())
+        self.client.force_authenticate(user=user)
         response = self.client.post(
             "/api/ask/",
             {"question": "Question de test"},
