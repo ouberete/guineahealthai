@@ -4,7 +4,7 @@ import io
 from django.core.files.base import ContentFile
 from django.core.exceptions import ValidationError
 from django.core.validators import URLValidator
-from django.db import transaction
+from django.db import IntegrityError, transaction
 from pypdf import PdfReader
 
 from core.models import SourceDocument
@@ -154,6 +154,12 @@ def queue_pdf_import(*, uploaded_file, metadata, created_by):
             source.source_file.save(uploaded_file.name, ContentFile(content), save=False)
             source.save()
             job = DocumentProcessingJob.objects.create(source=source, created_by=created_by)
+    except IntegrityError as exc:
+        if source.source_file:
+            source.source_file.storage.delete(source.source_file.name)
+        if SourceDocument.objects.filter(file_sha256=digest).exists():
+            raise DocumentImportError("Ce fichier a déjà été importé (SHA-256 identique).") from exc
+        raise
     except Exception:
         if source.source_file:
             source.source_file.storage.delete(source.source_file.name)
