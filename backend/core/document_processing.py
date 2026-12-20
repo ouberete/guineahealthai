@@ -59,6 +59,21 @@ def process_document_job(job_id, lease_id):
         # Page-level heartbeat prevents long PDFs from looking abandoned.
         _heartbeat(job_id, lease_id)
 
+    non_empty_pages = [index for index, text in enumerate(page_texts, start=1) if text.strip()]
+    empty_pages = [index for index, text in enumerate(page_texts, start=1) if not text.strip()]
+    warnings = []
+    if empty_pages:
+        warnings.append(
+            "Aucun texte extractible sur les pages : "
+            + ", ".join(map(str, empty_pages))
+            + ". Vérifiez si elles contiennent des images ou des pages numérisées."
+        )
+    if page_count and len(non_empty_pages) / page_count < 0.7:
+        warnings.append(
+            f"Couverture textuelle faible : {len(non_empty_pages)} page(s) sur {page_count} contiennent du texte."
+        )
+    DocumentProcessingJob.objects.filter(pk=job_id, lease_id=lease_id).update(warnings=warnings)
+
     extracted_text = "\n\n".join(
         f"[Page {index}]\n{text.strip()}"
         for index, text in enumerate(page_texts, start=1)
@@ -101,10 +116,11 @@ def process_document_job(job_id, lease_id):
         job.status = DocumentProcessingJob.Status.SUCCEEDED
         job.step = DocumentProcessingJob.Step.COMPLETED
         job.error_message = ""
+        job.warnings = warnings
         job.finished_at = timezone.now()
         job.lease_id = None
         job.save(update_fields=[
-            "status", "step", "error_message", "finished_at", "lease_id", "updated_at",
+            "status", "step", "error_message", "warnings", "finished_at", "lease_id", "updated_at",
         ])
 
 
