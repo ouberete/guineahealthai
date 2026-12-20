@@ -29,7 +29,7 @@
     </div>
 
     <div class="overview-strip" aria-label="Aperçu de la bibliothèque">
-      <div><span>DOCUMENTS</span><strong>{{ items().length.toString().padStart(2, '0') }}</strong></div>
+      <div><span>DOCUMENTS</span><strong>{{ items().length < 10 ? '0' + items().length : items().length }}</strong></div>
       <div><span>EN PRÉPARATION</span><strong>{{ processingCount < 10 ? '0' + processingCount : processingCount }}</strong></div>
       <div><span>APPROUVÉS</span><strong>{{ approvedCount < 10 ? '0' + approvedCount : approvedCount }}</strong></div>
       <div class="overview-note"><span>RÈGLE DE QUALITÉ</span><p>La validation du contenu reste une étape humaine, indépendante du traitement technique.</p></div>
