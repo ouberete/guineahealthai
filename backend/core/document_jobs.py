@@ -24,6 +24,7 @@ class DocumentProcessingJob(models.Model):
     step = models.CharField(max_length=20, choices=Step.choices, default=Step.QUEUED)
     attempts = models.PositiveSmallIntegerField(default=0)
     max_attempts = models.PositiveSmallIntegerField(default=3)
+    lease_id = models.UUIDField(null=True, blank=True, editable=False, db_index=True)
     error_message = models.TextField(blank=True)
     created_by = models.ForeignKey(
         settings.AUTH_USER_MODEL,
