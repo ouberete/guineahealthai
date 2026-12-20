@@ -75,7 +75,7 @@ class PageAwareChunkingTests(TestCase):
         page_two = "bravo " * 300
 
         chunks = split_text_with_pages(
-            f"[Page 1]\\n{page_one}\\n[Page 2]\\n{page_two}"
+            f"[Page 1]\n{page_one}\n[Page 2]\n{page_two}"
         )
 
         self.assertGreater(len(chunks), 2)
@@ -89,7 +89,7 @@ class PageAwareChunkingTests(TestCase):
 
     def test_empty_pages_do_not_create_empty_chunks(self):
         chunks = split_text_with_pages(
-            "[Page 1]\\n\\n[Page 2]\\nContenu exploitable de la deuxième page."
+            "[Page 1]\n\n[Page 2]\nContenu exploitable de la deuxième page."
         )
 
         self.assertEqual(len(chunks), 1)
