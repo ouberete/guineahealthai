@@ -70,7 +70,7 @@ Le modèle d'embedding est enregistré au moment de la mise en file et transmis 
 - **OCR absent** : les PDF image/scannés ne sont pas traités.
 - **Formats** : seul le PDF est pris en charge.
 - **Fenêtre de heartbeat** : la récupération utilise un seuil de 30 minutes. Une opération externe bloquée plus longtemps peut être reprise par un autre worker ; le bail clôturé empêche toutefois l'ancien worker d'écrire ou d'activer ses résultats. Adapter ce seuil si les appels d'embedding deviennent exceptionnellement longs.
-- **Déduplication concurrente** : le contrôle SHA-256 est applicatif. Une contrainte unique en base et une stratégie de conflit transactionnel restent à ajouter pour éliminer les courses entre imports simultanés.
+- **Déduplication** : le SHA-256 est contrôlé à l'import et protégé par une contrainte unique partielle en base (les documents créés manuellement sans empreinte restent autorisés). Deux imports simultanés du même PDF ne peuvent donc pas créer deux sources.
 - **Modèle actif historique** : les vecteurs créés avant le suivi des tâches ne portent pas de métadonnée de modèle par chunk. La configuration d'embedding doit donc rester stable tant que ces anciens vecteurs ne sont pas réindexés.
 - **Suivi** : l'interface interroge périodiquement l'inventaire pendant les traitements actifs. Un canal temps réel (SSE/WebSocket) n'est pas nécessaire à ce stade.
 
