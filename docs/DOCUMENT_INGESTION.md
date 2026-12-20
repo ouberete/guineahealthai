@@ -16,7 +16,7 @@ La chaîne sépare la réception du fichier, son traitement technique, la revue 
 
 ## Workers et exploitation
 
-Les workers utilisent des files en base PostgreSQL et verrouillent les tâches avec `select_for_update(skip_locked=True)`, afin que plusieurs processus ne prennent pas la même tâche.
+Les workers utilisent des files en base PostgreSQL et verrouillent les tâches avec `select_for_update(skip_locked=True)`, afin que plusieurs processus ne prennent pas la même tâche. Chaque exécution reçoit un identifiant de bail unique ; les mises à jour et l'activation finale sont refusées si le worker a perdu ce bail. Les workers renouvellent le bail pendant l'extraction et après chaque lot d'embeddings. Une tâche `running` sans heartbeat depuis 30 minutes est considérée comme abandonnée : elle est remise en file si son budget de trois tentatives n'est pas épuisé, sinon elle passe en `failed`. Les vecteurs temporaires d'une vectorisation abandonnée sont supprimés, sans toucher aux embeddings actifs.
 
 Démarrage avec Docker Compose :
 
@@ -69,7 +69,7 @@ Le modèle d'embedding est enregistré au moment de la mise en file et transmis 
 
 - **OCR absent** : les PDF image/scannés ne sont pas traités.
 - **Formats** : seul le PDF est pris en charge.
-- **Reprise après arrêt brutal** : un job laissé en état `running` par l'arrêt forcé du conteneur n'est pas encore récupéré automatiquement. Une politique de bail/expiration sera ajoutée avant une exploitation multi-instance durable.
+- **Fenêtre de heartbeat** : la récupération utilise un seuil de 30 minutes. Une opération externe bloquée plus longtemps peut être reprise par un autre worker ; le bail clôturé empêche toutefois l'ancien worker d'écrire ou d'activer ses résultats. Adapter ce seuil si les appels d'embedding deviennent exceptionnellement longs.
 - **Déduplication concurrente** : le contrôle SHA-256 est applicatif. Une contrainte unique en base et une stratégie de conflit transactionnel restent à ajouter pour éliminer les courses entre imports simultanés.
 - **Modèle actif historique** : les vecteurs créés avant le suivi des tâches ne portent pas de métadonnée de modèle par chunk. La configuration d'embedding doit donc rester stable tant que ces anciens vecteurs ne sont pas réindexés.
 - **Suivi** : l'interface interroge périodiquement l'inventaire pendant les traitements actifs. Un canal temps réel (SSE/WebSocket) n'est pas nécessaire à ce stade.
