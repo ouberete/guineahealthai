@@ -34,3 +34,13 @@
   .composer-caption { flex-direction: column; gap: 2px; }
   .prototype-label { white-space: normal; }
 }
+/* Zone de saisie persistante et lisible */
+.composer-area{position:sticky;bottom:0;padding-top:13px;background:linear-gradient(180deg,rgba(251,252,250,.76),#fbfcfa 24%)}
+.composer{padding:13px 14px 13px 18px;border-color:#dce8dd;border-radius:16px;background:rgba(255,255,255,.94);box-shadow:0 10px 32px rgba(24,58,40,.075),0 1px 3px rgba(24,58,40,.035)}
+.composer:focus-within{border-color:#8dbb9b;box-shadow:0 0 0 4px rgba(22,132,91,.07),0 12px 32px rgba(24,58,40,.08)}
+.composer textarea{min-height:29px;font-size:13px}
+.send-button{width:39px;height:39px;flex-basis:39px;border-radius:12px;background:linear-gradient(145deg,#1a6247,#123c2e);box-shadow:0 4px 10px rgba(18,70,47,.16)}
+.send-button:hover:not(:disabled){background:#16845b;transform:translateY(-1px)}
+.composer-caption{margin-top:9px;font-size:8px}
+.disclaimer{padding:10px 13px;border-color:#eee8da;border-radius:11px;background:#fbfaf6;font-size:8px}
+@media(max-width:760px){.composer-area{padding-top:9px}.composer{border-radius:14px}}
