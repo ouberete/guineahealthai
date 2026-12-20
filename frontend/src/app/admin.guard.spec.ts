@@ -1,8 +1,7 @@
 import { UrlTree, ActivatedRouteSnapshot, Router, RouterStateSnapshot } from '@angular/router';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
-import { firstValueFrom } from 'rxjs';
-import { of } from 'rxjs';
+import { firstValueFrom, Observable, of } from 'rxjs';
 import { AuthService } from './auth.service';
 import { adminGuard } from './admin.guard';
 
@@ -18,7 +17,7 @@ describe('adminGuard', () => {
       ],
     });
     const result = TestBed.runInInjectionContext(() => adminGuard(route, state));
-    return firstValueFrom(result as ReturnType<typeof of>);
+    return firstValueFrom(result as Observable<boolean | UrlTree>);
   }
 
   it('allows staff accounts to open the protected catalogue', async () => {
