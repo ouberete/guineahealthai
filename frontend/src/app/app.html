@@ -22,7 +22,7 @@
         REPÈRES SANTÉ <span class="context-separator">/</span> GUINÉE
       </div>
       <nav class="account-actions">
-        <a routerLink="/sources">Sources</a>
+        @if (auth.user()?.is_staff) { <a routerLink="/sources">Sources</a> }
         @if (auth.user(); as user) {
           @if (user.is_staff) { <a routerLink="/gestion/documents">Documents</a> }
           <a routerLink="/profil">{{ user.first_name || 'Mon compte' }}</a>
