@@ -47,6 +47,13 @@ class SourceDocument(models.Model):
         permissions = [
             ("can_approve_medical_sources", "Peut approuver ou rejeter les sources médicales"),
         ]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["file_sha256"],
+                condition=~models.Q(file_sha256=""),
+                name="unique_source_file_sha256",
+            ),
+        ]
 
     def __str__(self):
         return self.title
