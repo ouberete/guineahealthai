@@ -5,6 +5,7 @@ from django.test import TestCase, override_settings
 
 from core.document_processing import process_next_document_job
 from core.models import DocumentProcessingJob, SourceChunk, SourceDocument
+from core.rag.chunking import split_text_with_pages
 
 
 class FakePage:
@@ -66,3 +67,31 @@ class DocumentProcessingWorkerTests(TestCase):
     def test_worker_returns_false_when_queue_is_empty(self):
         self.job.delete()
         self.assertFalse(process_next_document_job())
+
+
+class PageAwareChunkingTests(TestCase):
+    def test_chunks_never_cross_page_boundaries(self):
+        page_one = "alpha " * 300
+        page_two = "bravo " * 300
+
+        chunks = split_text_with_pages(
+            f"[Page 1]\\n{page_one}\\n[Page 2]\\n{page_two}"
+        )
+
+        self.assertGreater(len(chunks), 2)
+        self.assertTrue(all(page_start == page_end for _, page_start, page_end in chunks))
+        self.assertTrue(all(
+            (page == 1 and "bravo" not in content)
+            or (page == 2 and "alpha" not in content)
+            for content, page, _ in chunks
+        ))
+        self.assertEqual({page for _, page, _ in chunks}, {1, 2})
+
+    def test_empty_pages_do_not_create_empty_chunks(self):
+        chunks = split_text_with_pages(
+            "[Page 1]\\n\\n[Page 2]\\nContenu exploitable de la deuxième page."
+        )
+
+        self.assertEqual(len(chunks), 1)
+        self.assertEqual(chunks[0][1:], (2, 2))
+        self.assertIn("Contenu exploitable", chunks[0][0])
