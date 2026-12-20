@@ -92,7 +92,7 @@ class VectorizationWorkerTests(TestCase):
         self.job.attempts = 1
         self.job.updated_at = timezone.now() - timedelta(hours=1)
         self.job.save(update_fields=["status", "lease_id", "attempts"])
-        DocumentProcessingJob.objects.filter(pk=job.pk).update(updated_at=timezone.now() - timedelta(hours=1))
+        VectorizationJob.objects.filter(pk=self.job.pk).update(updated_at=timezone.now() - timedelta(hours=1))
         VectorizationChunk.objects.create(
             job=self.job,
             source_chunk=self.chunks[0],
