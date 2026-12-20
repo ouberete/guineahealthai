@@ -83,6 +83,20 @@ class DocumentProcessingWorkerTests(TestCase):
         self.assertEqual(self.job.status, DocumentProcessingJob.Status.SUCCEEDED)
         self.assertEqual(self.source.status, SourceDocument.Status.DRAFT)
         self.assertTrue(any("page" in warning.lower() and "2" in warning for warning in self.job.warnings))
+        self.assertTrue(any("couverture textuelle faible" in warning.lower() for warning in self.job.warnings))
+
+    def test_worker_rejects_encrypted_pdf_with_explicit_error(self):
+        class EncryptedReader(FakeReader):
+            is_encrypted = True
+
+        with patch("core.document_processing.PdfReader", EncryptedReader):
+            self.assertTrue(process_next_document_job())
+
+        self.job.refresh_from_db()
+        self.source.refresh_from_db()
+        self.assertEqual(self.job.status, DocumentProcessingJob.Status.FAILED)
+        self.assertIn("chiffrés ou protégés", self.job.error_message)
+        self.assertEqual(self.source.status, SourceDocument.Status.DRAFT)
 
     def test_worker_returns_false_when_queue_is_empty(self):
         self.job.delete()
