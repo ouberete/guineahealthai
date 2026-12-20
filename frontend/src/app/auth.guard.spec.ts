@@ -1,0 +1,32 @@
+import { UrlTree, ActivatedRouteSnapshot, Router, RouterStateSnapshot } from '@angular/router';
+import { TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
+import { firstValueFrom, of } from 'rxjs';
+import { AuthService } from './auth.service';
+import { authGuard } from './auth.guard';
+
+describe('authGuard', () => {
+  const route = { data: { next: '/assistant' } } as ActivatedRouteSnapshot;
+  const state = {} as RouterStateSnapshot;
+
+  async function resolve(user: unknown) {
+    TestBed.configureTestingModule({
+      providers: [
+        provideRouter([]),
+        { provide: AuthService, useValue: { refresh: () => of(user) } },
+      ],
+    });
+    const result = TestBed.runInInjectionContext(() => authGuard(route, state));
+    return firstValueFrom(result as ReturnType<typeof of>);
+  }
+
+  it('allows an authenticated account to open the assistant', async () => {
+    expect(await resolve({ id: 1, is_staff: false })).toBe(true);
+  });
+
+  it('redirects anonymous visitors to login with the requested destination', async () => {
+    const result = await resolve(null);
+    expect(result instanceof UrlTree).toBe(true);
+    expect(TestBed.inject(Router).serializeUrl(result as UrlTree)).toContain('/connexion?next=%2Fassistant');
+  });
+});
