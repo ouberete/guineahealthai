@@ -1,7 +1,7 @@
 import { UrlTree, ActivatedRouteSnapshot, Router, RouterStateSnapshot } from '@angular/router';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
-import { firstValueFrom, of } from 'rxjs';
+import { firstValueFrom, Observable, of } from 'rxjs';
 import { AuthService } from './auth.service';
 import { authGuard } from './auth.guard';
 
@@ -17,7 +17,7 @@ describe('authGuard', () => {
       ],
     });
     const result = TestBed.runInInjectionContext(() => authGuard(route, state));
-    return firstValueFrom(result as ReturnType<typeof of>);
+    return firstValueFrom(result as Observable<boolean | UrlTree>);
   }
 
   it('allows an authenticated account to open the assistant', async () => {
