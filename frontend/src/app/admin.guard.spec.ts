@@ -6,7 +6,7 @@ import { AuthService } from './auth.service';
 import { adminGuard } from './admin.guard';
 
 describe('adminGuard', () => {
-  const route = { data: { next: '/sources' } } as ActivatedRouteSnapshot;
+  const route = { data: { next: '/sources' } } as unknown as ActivatedRouteSnapshot;
   const state = {} as RouterStateSnapshot;
 
   async function resolve(user: unknown) {
