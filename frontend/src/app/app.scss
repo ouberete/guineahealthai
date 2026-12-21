@@ -95,3 +95,11 @@
 .typing-indicator{padding:8px 12px;border:1px solid #e8eee8;border-radius:12px;background:rgba(255,255,255,.75)}
 @media(max-width:760px){.topbar{flex-basis:60px}.chat-page-heading{width:calc(100% - 36px);margin-top:20px;padding-bottom:13px}.chat-page-heading h1{font-size:20px}.chat-privacy{font-size:8px}.conversation{padding-top:22px}}
 @media(max-width:480px){.chat-page-heading{width:calc(100% - 28px)}.chat-privacy{padding:6px 8px}.chat-page-heading h1{font-size:18px}}
+
+/* Finition responsive, clavier et petits écrans */
+.account-actions a:focus-visible,.account-actions button:focus-visible{outline:3px solid rgba(22,132,91,.3);outline-offset:3px;border-radius:5px}
+.chat-page-heading{box-sizing:border-box}
+.conversation{overscroll-behavior:contain}
+@media(max-width:760px){.chat-page-heading{align-items:center}.conversation{min-height:0}.main-panel{min-height:100svh}}
+@media(max-width:360px){.chat-page-heading{width:calc(100% - 24px)}.chat-page-heading h1{font-size:17px}.chat-privacy{font-size:7px;gap:5px;padding:5px 7px}.topbar-context{display:none}.topbar{justify-content:space-between}}
+@media(prefers-reduced-motion:reduce){.chat-privacy i{box-shadow:none}}
