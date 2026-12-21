@@ -44,3 +44,8 @@
 .composer-caption{margin-top:9px;font-size:8px}
 .disclaimer{padding:10px 13px;border-color:#eee8da;border-radius:11px;background:#fbfaf6;font-size:8px}
 @media(max-width:760px){.composer-area{padding-top:9px}.composer{border-radius:14px}}
+
+.composer:focus-within{outline:0}
+.composer:has(textarea:focus-visible){outline:3px solid rgba(22,132,91,.13);outline-offset:2px}
+.send-button:focus-visible{outline:3px solid rgba(22,132,91,.35);outline-offset:3px}
+@media(max-width:360px){.composer-caption{font-size:7px}.disclaimer{font-size:7px;line-height:1.55}.composer{gap:8px;padding-left:10px}}
