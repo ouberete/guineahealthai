@@ -93,3 +93,7 @@
 .state-panel{border-style:solid;border-color:#e3ece3;border-radius:14px;background:rgba(255,255,255,.7)}
 .library-footer{background:rgba(255,255,255,.7)}
 @media(max-width:700px){.library-context{align-items:flex-start;flex-direction:column;gap:7px;margin-top:26px}.library-context p{text-align:left}.library-content{padding-top:23px}.library-toolbar{margin-top:12px}.source-card{padding:19px}.library-header{backdrop-filter:none}}
+
+.library-header a:focus-visible,.back-link:focus-visible,.source-footer a:focus-visible,.library-footer a:focus-visible,.filter-list button:focus-visible,.retry-button:focus-visible{outline:3px solid rgba(22,132,91,.3);outline-offset:3px}
+@media(max-width:360px){.library-header{padding-inline:12px}.library-header nav{gap:7px}.library-header nav a{font-size:8px}.library-content{width:calc(100% - 28px)}.intro h1{font-size:33px}.source-count{font-size:9px}.source-count strong{font-size:23px}.source-footer{align-items:flex-start;flex-direction:column}}
+@media(prefers-reduced-motion:reduce){.source-card:hover{transform:none}}
