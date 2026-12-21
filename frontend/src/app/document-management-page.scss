@@ -35,3 +35,7 @@
 .status-pill{border-radius:999px}
 .refresh-button{border-radius:8px}
 @media(max-width:650px){.upload-section,.inventory-section{padding:16px 13px}.document-content{padding-top:20px}.document-header{backdrop-filter:none}}
+
+.document-header a:focus-visible,.document-content button:focus-visible,.file-drop:focus-within{outline:3px solid rgba(22,132,91,.28);outline-offset:3px}
+@media(max-width:360px){.document-header{gap:8px}.document-header nav{gap:5px}.document-header nav a{font-size:7px}.brand-name{font-size:9px}.document-content{width:calc(100% - 22px)}.section-heading{align-items:flex-start}.file-drop{gap:7px}.file-action{font-size:7px}}
+@media(prefers-reduced-motion:reduce){.document-page *{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
