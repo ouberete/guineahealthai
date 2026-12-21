@@ -17,6 +17,13 @@ export class Composer {
     this.draftChange.emit((event.target as HTMLTextAreaElement).value);
   }
 
+  protected handleEnter(event: Event): void {
+    const keyboardEvent = event as KeyboardEvent;
+    if (keyboardEvent.shiftKey || keyboardEvent.isComposing) return;
+    keyboardEvent.preventDefault();
+    this.submit();
+  }
+
   protected submit(): void {
     this.submitted.emit();
   }

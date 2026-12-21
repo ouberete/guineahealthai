@@ -1,0 +1,30 @@
+<main class="account-page">
+  <header class="account-header">
+    <a class="brand" routerLink="/"><span class="brand-symbol">G<span>+</span></span><span>Guinea Health <b>AI</b></span></a>
+    <nav><a routerLink="/assistant">Assistant santé</a><button type="button" (click)="logout()">Déconnexion</button></nav>
+  </header>
+  <section class="account-content">
+    <p class="eyebrow">ESPACE PERSONNEL</p>
+    <h1>Mon profil</h1>
+    <p class="lead">Gérez les informations associées à votre compte.</p>
+    <div class="account-grid">
+      <aside class="account-nav">
+        <a class="active" routerLink="/profil">Informations personnelles</a>
+        <a routerLink="/profil/mot-de-passe">Mot de passe et sécurité</a>
+      </aside>
+      <section class="account-card">
+        <div class="card-heading"><div><h2>Informations personnelles</h2><p>Ces informations permettent d’identifier votre espace.</p></div><span class="profile-avatar">{{ (firstName() || 'U').slice(0,1).toUpperCase() }}</span></div>
+        <form (ngSubmit)="save()" #profileForm="ngForm">
+          <div class="field-row">
+            <label>Prénom<input name="firstName" [ngModel]="firstName()" (ngModelChange)="firstName.set($event)" required /></label>
+            <label>Nom<input name="lastName" [ngModel]="lastName()" (ngModelChange)="lastName.set($event)" required /></label>
+          </div>
+          <label>Adresse e-mail<input type="email" name="email" [ngModel]="email()" readonly required /><span class="field-hint">La modification de l’adresse nécessitera une confirmation par e-mail.</span></label>
+          @if (message()) { <p class="success" role="status">{{ message() }}</p> }
+          @if (error()) { <p class="error" role="alert">{{ error() }}</p> }
+          <button class="primary-button" type="submit" [disabled]="profileForm.invalid || busy()">{{ busy() ? 'Enregistrement…' : 'Enregistrer les modifications' }}</button>
+        </form>
+      </section>
+    </div>
+  </section>
+</main>

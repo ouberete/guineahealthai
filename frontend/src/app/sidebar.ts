@@ -1,4 +1,9 @@
-import { Component, output } from '@angular/core';
+import { Component, input, output } from '@angular/core';
+
+export interface ChatHistoryItem {
+  id: number;
+  title: string;
+}
 
 @Component({
   selector: 'app-sidebar',
@@ -7,4 +12,7 @@ import { Component, output } from '@angular/core';
 })
 export class Sidebar {
   readonly newConversation = output<void>();
+  readonly selectConversation = output<number>();
+  readonly conversations = input<ChatHistoryItem[]>([]);
+  readonly activeConversationId = input<number | null>(null);
 }

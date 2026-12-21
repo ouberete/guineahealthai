@@ -1,0 +1,94 @@
+<main class="library-page">
+  <header class="library-header">
+    <a class="brand" routerLink="/">
+      <span class="brand-symbol">G<span>+</span></span>
+      <span>Guinea Health <b>AI</b></span>
+    </a>
+    <nav aria-label="Navigation principale">
+      <a routerLink="/">Accueil</a>
+      <a routerLink="/assistant">Assistant santé</a>
+      <a routerLink="/connexion">Mon espace</a>
+    </nav>
+  </header>
+
+  <section class="library-content">
+    <a class="back-link" routerLink="/">← Retour à l’accueil</a>
+    <div class="intro">
+      <p class="eyebrow">TRANSPARENCE DES INFORMATIONS</p>
+      <h1>Les sources de référence.</h1>
+      <p class="lead">Consultez les documents validés qui servent de base aux réponses de Guinea Health AI. Chaque référence présentée ici a été approuvée avant d’être utilisée par l’assistant.</p>
+    </div>
+
+    <div class="library-context">
+      <div><span class="context-overline">BIBLIOTHÈQUE DOCUMENTAIRE</span><strong>Références validées</strong></div>
+      <p>Un espace de consultation réservé à l’équipe d’administration.</p>
+    </div>
+    <div class="library-toolbar">
+      <div class="source-count">
+        <strong>{{ sources().length }}</strong>
+        <span>{{ sources().length > 1 ? 'sources approuvées' : 'source approuvée' }}</span>
+      </div>
+      <label class="search-field">
+        <span class="visually-hidden">Rechercher une source</span>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8"></circle><path d="m16 16 5 5"></path></svg>
+        <input type="search" [value]="search()" (input)="search.set($any($event.target).value)" placeholder="Rechercher un titre, un organisme, un thème…" />
+      </label>
+    </div>
+
+    <div class="filter-list" aria-label="Filtrer par type de document">
+      @for (filter of filters; track filter.value) {
+        <button type="button" [class.active]="activeFilter() === filter.value" [attr.aria-pressed]="activeFilter() === filter.value" (click)="activeFilter.set(filter.value)">{{ filter.label }}</button>
+      }
+    </div>
+
+    @if (loading()) {
+      <div class="state-panel" role="status"><span class="state-mark"></span><p>Chargement des sources approuvées…</p></div>
+    } @else if (error()) {
+      <div class="state-panel error-state" role="alert">
+        <h2>Les sources ne sont pas accessibles pour le moment.</h2>
+        <p>Le service documentaire n’a pas répondu. Vous pouvez réessayer dans quelques instants.</p>
+        <button type="button" class="retry-button" (click)="load()">Réessayer</button>
+      </div>
+    } @else if (visibleSources().length) {
+      <div class="source-list">
+        @for (source of visibleSources(); track source.id) {
+          <article class="source-card">
+            <div class="source-topline">
+              <span class="source-type">{{ sourceType(source.document_type) }}</span>
+              <span class="source-language">{{ languageName(source.language) }}</span>
+            </div>
+            <h2>{{ source.title }}</h2>
+            @if (source.organization) { <p class="organization">{{ source.organization }}</p> }
+            @if (source.summary) { <p class="summary">{{ source.summary }}</p> }
+            <div class="source-meta">
+              @if (source.topic) { <span>{{ source.topic }}</span> }
+              @if (source.version) { <span>Version {{ source.version }}</span> }
+              @if (source.published_at) { <span>Publié le {{ source.published_at | date:'dd/MM/yyyy' }}</span> }
+            </div>
+            <div class="source-footer">
+              <span class="approved-label"><span></span> Source approuvée</span>
+              @if (source.url) {
+                <a [href]="source.url" target="_blank" rel="noopener noreferrer">Consulter le document <span aria-hidden="true">↗</span></a>
+              }
+            </div>
+          </article>
+        }
+      </div>
+    } @else {
+      <div class="state-panel empty-state">
+        <span class="empty-symbol">⌕</span>
+        <h2>{{ sources().length ? 'Aucune source ne correspond à votre recherche.' : 'La bibliothèque est en cours de constitution.' }}</h2>
+        <p>{{ sources().length ? 'Essayez un autre terme ou choisissez une autre catégorie.' : 'Les références apparaîtront ici après leur approbation.' }}</p>
+        @if (search() || activeFilter() !== 'all') {
+          <button type="button" class="retry-button" (click)="search.set(''); activeFilter.set('all')">Effacer les filtres</button>
+        }
+      </div>
+    }
+  </section>
+
+  <footer class="library-footer">
+    <span>Guinea Health <b>AI</b></span>
+    <span>Information · Prévention · Orientation</span>
+    <a routerLink="/assistant">Poser une question à l’assistant →</a>
+  </footer>
+</main>

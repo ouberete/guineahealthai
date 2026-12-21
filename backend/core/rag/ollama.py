@@ -13,13 +13,13 @@ class OllamaError(RuntimeError):
     pass
 
 
-def embed_texts(texts: list[str]) -> list[list[float]]:
+def embed_texts(texts: list[str], model: str | None = None) -> list[list[float]]:
     if not texts:
         return []
     try:
         response = httpx.post(
             f"{OLLAMA_BASE_URL}/api/embed",
-            json={"model": OLLAMA_EMBED_MODEL, "input": texts},
+            json={"model": model or OLLAMA_EMBED_MODEL, "input": texts},
             timeout=180.0,
         )
         response.raise_for_status()

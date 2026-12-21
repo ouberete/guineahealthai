@@ -1,6 +1,10 @@
-
 <div class="app-shell">
-  <app-sidebar (newConversation)="startNewConversation()" />
+  <app-sidebar
+    [conversations]="conversations()"
+    [activeConversationId]="activeConversationId()"
+    (newConversation)="startNewConversation()"
+    (selectConversation)="selectConversation($event)"
+  />
 
   <main class="main-panel">
     <header class="topbar">
@@ -8,205 +12,44 @@
         <span class="brand-mark small" aria-hidden="true">
           <svg viewBox="0 0 40 40" fill="none">
             <path d="M29 11.5A13 13 0 1 0 32.5 22" />
-            <path d="M21 20h12M27 14v12" />
+            <path d="M21 20h12" />
           </svg>
         </span>
         <strong>Guinea Health <span>AI</span></strong>
       </div>
-
       <div class="topbar-context">
         <span class="context-indicator"></span>
-        INFORMATION SANTÉ <span class="context-separator">/</span> GUINÉE
+        REPÈRES SANTÉ <span class="context-separator">/</span> GUINÉE
       </div>
+      <nav class="account-actions">
+        @if (auth.user()?.is_staff) { <a routerLink="/sources">Sources</a> }
+        @if (auth.user(); as user) {
+          @if (user.is_staff) { <a routerLink="/gestion/documents">Documents</a> }
+          <a routerLink="/profil">{{ user.first_name || 'Mon compte' }}</a>
+          <button type="button" (click)="logout()">Déconnexion</button>
+        } @else {
+          <a routerLink="/connexion">Connexion</a>
+          <a class="account-signup" routerLink="/inscription">Créer un compte</a>
+        }
+      </nav>
     </header>
 
-    <section
-      class="conversation"
-      aria-label="Conversation avec Guinea Health AI"
-    >
+    <section class="conversation" aria-label="Conversation avec Guinea Health AI">
       @if (messages().length === 1) {
-        <section class="welcome-block">
-          <div class="welcome-heading">
-            <p class="eyebrow">
-              <span class="eyebrow-line"></span>
-              GUINEA HEALTH AI
-            </p>
-
-            <h1>
-              Une question sur<br />
-              votre santé ?
-              <span>Commençons par là.</span>
-            </h1>
-
-            <p class="welcome-copy">
-              Maladies, symptômes, prévention ou soins :
-              posez votre question avec vos propres mots.
-            </p>
-          </div>
-
-          <div class="welcome-visual" aria-hidden="true">
-            <div class="visual-circle visual-circle-one"></div>
-            <div class="visual-circle visual-circle-two"></div>
-            <div class="visual-core">
-              <svg viewBox="0 0 64 64" fill="none">
-                <path
-                  d="M32 12v40M12 32h40"
-                  stroke="currentColor"
-                  stroke-width="2"
-                  stroke-linecap="round"
-                />
-              </svg>
-            </div>
-            <span class="visual-label">GH / 01</span>
-          </div>
-        </section>
+        <app-chat-welcome (suggestionSelected)="useSuggestion($event)" />
       }
 
       <div class="message-list" aria-live="polite">
         @for (message of messages(); track message.id) {
-          <article
-            class="message"
-            [class.user-message]="message.role === 'user'"
-            [class.assistant-message]="message.role === 'assistant'"
-          >
-            @if (message.role === 'assistant') {
-              <span class="avatar" aria-hidden="true">
-                <svg viewBox="0 0 32 32" fill="none">
-                  <path
-                    d="M16 7v18M7 16h18"
-                    stroke="currentColor"
-                    stroke-width="2"
-                    stroke-linecap="round"
-                  />
-                </svg>
-              </span>
-            }
-
-            <div
-              class="message-body"
-              [class.ungrounded-answer]="
-                message.role === 'assistant' && message.grounded === false
-              "
-            >
-              <div class="message-meta">
-                <strong>
-                  {{ message.role === 'assistant' ? 'Guinea Health AI' : 'Vous' }}
-                </strong>
-
-                <time>{{ message.time }}</time>
-
-                @if (message.role === 'assistant' && message.grounded === true) {
-                  <span class="grounded-tag">
-                    <span aria-hidden="true">✓</span>
-                    Sources approuvées
-                  </span>
-                }
-
-                @if (message.role === 'assistant' && message.grounded === false) {
-                  <span class="ungrounded-tag" role="status">
-                    <span aria-hidden="true">!</span>
-                    Réponse non étayée
-                  </span>
-                }
-              </div>
-
-              <p>{{ message.content }}</p>
-
-              @if (message.role === 'assistant' && message.grounded === false) {
-                <p class="answer-note">
-                  Cette réponse ne s’appuie pas sur une source médicale
-                  approuvée. Elle ne doit pas être considérée comme
-                  une recommandation médicale.
-                </p>
-              }
-
-              @if (message.sources?.length) {
-                <div class="source-list">
-                  <div class="source-heading">
-                    <span class="source-indicator"></span>
-                    DOCUMENTATION DE RÉFÉRENCE
-                  </div>
-
-                  @for (source of message.sources; track source.id) {
-                    <div class="source-item">
-                      @if (source.url) {
-                        <a
-                          [href]="source.url"
-                          target="_blank"
-                          rel="noopener noreferrer"
-                        >
-                          {{ source.title }}
-                          <span aria-hidden="true">↗</span>
-                        </a>
-                      } @else {
-                        <span>{{ source.title }}</span>
-                      }
-
-                      @if (source.organization) {
-                        <small>{{ source.organization }}</small>
-                      }
-                    </div>
-                  }
-                </div>
-              }
-            </div>
-          </article>
+          <app-chat-message [message]="message" />
         }
-
         @if (isSending()) {
           <div class="typing-indicator" role="status">
-            <span class="avatar" aria-hidden="true">+</span>
+            <span class="avatar" aria-hidden="true">G</span>
             <span>Recherche dans les sources disponibles…</span>
           </div>
         }
       </div>
-
-      @if (messages().length === 1) {
-        <div class="suggestions">
-          <div class="suggestions-heading">
-            <span>POUR COMMENCER</span>
-            <span class="suggestions-rule"></span>
-          </div>
-
-          <div class="suggestion-list">
-            <button
-              type="button"
-              (click)="useSuggestion('Comment prévenir le paludisme ?')"
-            >
-              <span class="suggestion-number">01</span>
-              <span class="suggestion-text">
-                <strong>Prévention</strong>
-                <small>Comment éviter certaines maladies ?</small>
-              </span>
-              <span class="suggestion-arrow" aria-hidden="true">↗</span>
-            </button>
-
-            <button
-              type="button"
-              (click)="useSuggestion('Quels sont les signes qui doivent m’alerter ?')"
-            >
-              <span class="suggestion-number">02</span>
-              <span class="suggestion-text">
-                <strong>Symptômes</strong>
-                <small>Quels signes doivent m'alerter ?</small>
-              </span>
-              <span class="suggestion-arrow" aria-hidden="true">↗</span>
-            </button>
-
-            <button
-              type="button"
-              (click)="useSuggestion('Comment bien préparer une consultation médicale ?')"
-            >
-              <span class="suggestion-number">03</span>
-              <span class="suggestion-text">
-                <strong>Consultation</strong>
-                <small>Comment bien s'y préparer ?</small>
-              </span>
-              <span class="suggestion-arrow" aria-hidden="true">↗</span>
-            </button>
-          </div>
-        </div>
-      }
     </section>
 
     <app-composer

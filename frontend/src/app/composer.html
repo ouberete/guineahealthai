@@ -7,7 +7,7 @@
       rows="1"
       [value]="draft()"
       (input)="updateDraft($event)"
-      (keydown.enter)="$event.preventDefault(); submit()"
+      (keydown.enter)="handleEnter($event)"
       placeholder="Posez votre question sur la santé…"
       [disabled]="disabled()"
     ></textarea>
@@ -19,7 +19,7 @@
   </form>
   <div class="composer-caption">
     <span>Les réponses dépendent des sources approuvées disponibles.</span>
-    <span class="prototype-label">Prototype non médical</span>
+    <span class="prototype-label">Prototype en développement</span>
   </div>
   <div class="disclaimer">
     <span aria-hidden="true">ⓘ</span>

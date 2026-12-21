@@ -71,6 +71,13 @@ Procédure prototype :
 
 La commande d'indexation ne doit traiter que les documents approuvés avec un contenu non vide. L'action d'archivage supprime les passages vectorisés de la source afin qu'ils ne puissent plus être récupérés.
 
+
+## Pertinence de la recherche documentaire
+
+La recherche vectorielle applique un plafond de distance cosinus via `RAG_MAX_COSINE_DISTANCE` (valeur initiale prototype : `0.55`). Une distance plus faible indique un rapprochement vectoriel plus fort. Les passages au-delà du plafond sont exclus ; si aucun passage ne reste, l'assistant doit s'abstenir de répondre.
+
+Cette valeur est un garde-fou technique provisoire, pas un seuil validé pour des décisions de santé. Elle doit être calibrée sur un jeu de questions représentatif, avec des passages pertinents et hors sujet vérifiés par des personnes compétentes, avant tout pilote. Le contrôle des identifiants de citation confirme seulement que les références existent dans le contexte fourni ; il ne prouve pas que chaque affirmation est correctement étayée.
+
 ## Limites connues avant pilote
 
 - L'import PDF est disponible par commande de gestion ; l'OCR, l'extraction par lots et la validation automatique des métadonnées ne sont pas activés.

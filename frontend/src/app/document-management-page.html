@@ -1,0 +1,129 @@
+<main class="document-page">
+  <header class="document-header">
+    <a class="brand" routerLink="/" aria-label="Guinea Health AI, accueil">
+      <span class="brand-symbol">G<span>+</span></span>
+      <span class="brand-name">Guinea Health <b>AI</b><small>PLATEFORME DE SANTÉ</small></span>
+    </a>
+    <nav aria-label="Navigation principale"><a routerLink="/">Accueil</a><a routerLink="/assistant">Assistant</a><a routerLink="/sources">Sources publiques</a></nav>
+    <span class="header-status"><i></i> ENVIRONNEMENT DE TEST</span>
+  </header>
+
+  <section class="document-content">
+    <a class="back-link" routerLink="/"><span>←</span> Retour à l’accueil</a>
+    <div class="page-intro">
+      <div class="intro-copy">
+        <p class="eyebrow"><span>GH</span> ESPACE D’ADMINISTRATION <i></i> DOCUMENTS &amp; CONNAISSANCES</p>
+        <h1>La bibliothèque<br><em>des références.</em></h1>
+        <p>Centralisez les documents de référence et suivez chaque étape de leur préparation technique, de l’import à l’indexation.</p>
+      </div>
+      <aside class="workflow-card" aria-label="Étapes du traitement documentaire">
+        <div class="workflow-top"><span>PIPELINE DOCUMENTAIRE</span><span class="workflow-live"><i></i> ACTIF</span></div>
+        <ol>
+          <li class="current"><b>01</b><span><strong>Import</strong><small>Fichier original conservé</small></span><i>↗</i></li>
+          <li><b>02</b><span><strong>Extraction</strong><small>Texte &amp; structure des pages</small></span></li>
+          <li><b>03</b><span><strong>Validation</strong><small>Contrôle humain requis</small></span></li>
+          <li><b>04</b><span><strong>Indexation</strong><small>Vecteurs pour la recherche</small></span></li>
+        </ol>
+        <p><span>NOTE</span> Aucun document n’est approuvé automatiquement.</p>
+      </aside>
+    </div>
+
+    <div class="overview-strip" aria-label="Aperçu de la bibliothèque">
+      <div><span>DOCUMENTS</span><strong>{{ items().length < 10 ? '0' + items().length : items().length }}</strong></div>
+      <div><span>EN PRÉPARATION</span><strong>{{ processingCount < 10 ? '0' + processingCount : processingCount }}</strong></div>
+      <div><span>APPROUVÉS</span><strong>{{ approvedCount < 10 ? '0' + approvedCount : approvedCount }}</strong></div>
+      <div class="overview-note"><span>RÈGLE DE QUALITÉ</span><p>La validation du contenu reste une étape humaine, indépendante du traitement technique.</p></div>
+    </div>
+
+    @if (loadingError()) {
+      <section class="access-state" role="alert">
+        <span class="access-icon">!</span>
+        <h2>Accès indisponible</h2>
+        <p>{{ loadingError() }}</p>
+        <button type="button" (click)="load()">Réessayer</button>
+      </section>
+    } @else {
+      <section class="upload-section">
+        <div class="section-heading">
+          <div class="heading-title"><span class="section-index">01</span><div><p class="eyebrow">ALIMENTER LA BIBLIOTHÈQUE</p><h2>Importer un document</h2></div></div>
+          <span class="file-limit"><b>PDF</b> · 25 Mio maximum</span>
+        </div>
+        <form class="upload-form" (submit)="submitUpload($event)">
+          <label class="file-drop">
+            <input type="file" accept="application/pdf,.pdf" (change)="onFileSelected($event)" />
+            <span class="file-icon">↑</span>
+            <span class="file-copy"><strong>{{ selectedFile()?.name || 'Déposer un PDF ou parcourir les fichiers' }}</strong><small>{{ selectedFile() ? 'Fichier prêt à être importé' : 'Le document original sera conservé avec ses métadonnées.' }}</small></span>
+            <span class="file-action">Choisir un fichier <b>↗</b></span>
+          </label>
+          <div class="form-grid">
+            <label class="field field-wide"><span>Titre du document <i>*</i></span><input name="title" [(ngModel)]="title" required maxlength="300" placeholder="Ex. Guide national de prise en charge…"></label>
+            <label class="field"><span>Organisme émetteur <i>*</i></span><input name="organization" [(ngModel)]="organization" required maxlength="200" placeholder="Ex. Organisation mondiale de la Santé"></label>
+            <label class="field"><span>Type de document</span><select name="documentType" [(ngModel)]="documentType"><option value="guideline">Recommandation</option><option value="publication">Publication</option><option value="patient_info">Information patient</option><option value="other">Autre</option></select></label>
+            <label class="field"><span>Thématique</span><input name="topic" [(ngModel)]="topic" maxlength="120" placeholder="Ex. Paludisme"></label>
+            <label class="field"><span>Langue</span><select name="language" [(ngModel)]="language"><option value="fr">Français</option><option value="en">Anglais</option><option value="pt">Portugais</option></select></label>
+            <label class="field"><span>Version</span><input name="version" [(ngModel)]="version" maxlength="80" placeholder="Ex. 2025"></label>
+            <label class="field"><span>Date de publication</span><input type="date" name="publishedAt" [(ngModel)]="publishedAt"></label>
+            <label class="field field-wide"><span>URL de référence</span><input type="url" name="url" [(ngModel)]="url" maxlength="1000" placeholder="https://…"></label>
+          </div>
+          <div class="form-bottom">
+            <p><span>À SAVOIR</span> Le document sera créé en brouillon. Son contenu ne sera ni approuvé ni indexé automatiquement.</p>
+            <button type="submit" [disabled]="!selectedFile() || !title.trim() || !organization.trim() || uploading()">{{ uploading() ? 'Import en cours…' : 'Importer le document' }} <span>↗</span></button>
+          </div>
+          @if (uploadError()) { <p class="feedback error" role="alert">{{ uploadError() }}</p> }
+          @if (successMessage()) { <p class="feedback success" role="status">{{ successMessage() }}</p> }
+        </form>
+      </section>
+
+      <section class="inventory-section">
+        <div class="section-heading">
+          <div class="heading-title"><span class="section-index">02</span><div><p class="eyebrow">SUIVI DES TRAITEMENTS</p><h2>Documents enregistrés</h2></div></div>
+          <button class="refresh-button" type="button" (click)="load()"><span>↻</span> Actualiser</button>
+        </div>
+        @if (vectorizationMessage()) { <p class="feedback success" role="status">{{ vectorizationMessage() }}</p> }
+        @if (vectorizationError()) { <p class="feedback error" role="alert">{{ vectorizationError() }}</p> }
+        <div class="inventory-toolbar">
+          <span><strong>{{ items().length }}</strong> documents dans la bibliothèque</span>
+          <div class="filter-list">
+            @for (filter of filters; track filter.value) {
+              <button type="button" [class.active]="activeFilter() === filter.value" [attr.aria-pressed]="activeFilter() === filter.value" (click)="activeFilter.set(filter.value)">{{ filter.label }}</button>
+            }
+          </div>
+        </div>
+        @if (loading()) {
+          <div class="loading-state" role="status"><span class="loading-mark"></span> Lecture de la bibliothèque…</div>
+        } @else if (visibleItems.length) {
+          <div class="document-list">
+            @for (item of visibleItems; track item.id) {
+              <article class="document-row">
+                <div class="document-symbol"><span>PDF</span><i></i></div>
+                <div class="document-details"><h3>{{ item.title }}</h3><p>{{ item.organization }} <span>·</span> {{ typeLabel(item.document_type) }}</p><div class="document-meta"><span>{{ item.page_count ?? '—' }} pages</span><span>{{ item.chunk_count }} segments</span><span>{{ processingLabel(item) }}</span><span>{{ item.created_at | date:'dd/MM/yyyy' }}</span></div>@if (item.processing?.status === 'failed') { <p class="feedback error">Extraction · tentative {{ item.processing?.attempts }}/{{ item.processing?.max_attempts }} — {{ item.processing?.error_message }}</p> } @for (warning of item.processing?.warnings ?? []; track warning) { <p class="feedback error">Contrôle technique · {{ warning }}</p> }</div>
+                <div class="document-status">
+                  <span class="status-pill" [class]="'status-pill ' + item.status">{{ statusLabel(item.status) }}</span>
+                  @if (item.chunk_count > 0) { <small>{{ item.vectorized_chunk_count }} / {{ item.chunk_count }} segments vectorisés</small> } @else { <small>Aucun segment disponible</small> }
+                  <small>{{ vectorizationLabel(item) }}</small>
+                  @if (item.vectorization) {
+                    <small>{{ item.vectorization.model_name }} · {{ item.vectorization.embedding_dimensions }} dim.</small>
+                    <small>Dernière tâche · {{ (item.vectorization.finished_at || item.vectorization.created_at) | date:'dd/MM/yyyy HH:mm' }}</small>
+                  }
+                  @if (item.vectorization?.status === 'running') {
+                    <progress class="vectorization-progress" [max]="item.vectorization?.total_chunks || 1" [value]="item.vectorization?.processed_chunks || 0"></progress>
+                  }
+                  @if (item.vectorization?.status === 'failed') { <small class="feedback error">Tentative {{ item.vectorization?.attempts }}/{{ item.vectorization?.max_attempts }} — {{ item.vectorization?.error_message }}</small> }
+                  @if (item.processing?.status === 'failed') { <button class="refresh-button" type="button" (click)="retryProcessing(item)">Relancer l’extraction</button> }
+                  @if (item.status === 'approved' && item.chunk_count > 0) {
+                    <button class="refresh-button vectorization-action" type="button" [disabled]="isVectorizing(item) || item.vectorization?.status === 'queued' || item.vectorization?.status === 'running'" (click)="startVectorization(item)">
+                      {{ isVectorizing(item) ? 'Mise en file…' : item.vectorization?.status === 'failed' ? 'Relancer la vectorisation' : item.vectorization?.status === 'succeeded' ? 'Réindexer' : 'Vectoriser' }}
+                    </button>
+                  }
+                </div>
+              </article>
+            }
+          </div>
+        } @else {
+          <div class="empty-state"><span>GH / 02</span><h3>{{ items().length ? 'Aucun document dans cette catégorie.' : 'La bibliothèque attend son premier document.' }}</h3><p>Les fichiers importés apparaîtront ici avec leur état de traitement et leurs informations techniques.</p></div>
+        }
+      </section>
+    }
+  </section>
+  <footer class="document-footer"><span>Guinea Health <b>AI</b></span><span>Connaissances documentaires · Prototype en développement</span><span>CONAKRY · GUINÉE</span></footer>
+</main>

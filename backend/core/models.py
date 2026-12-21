@@ -47,6 +47,13 @@ class SourceDocument(models.Model):
         permissions = [
             ("can_approve_medical_sources", "Peut approuver ou rejeter les sources médicales"),
         ]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["file_sha256"],
+                condition=~models.Q(file_sha256=""),
+                name="unique_source_file_sha256",
+            ),
+        ]
 
     def __str__(self):
         return self.title
@@ -56,7 +63,10 @@ class SourceChunk(models.Model):
     source = models.ForeignKey(SourceDocument, on_delete=models.CASCADE, related_name="chunks")
     chunk_index = models.PositiveIntegerField()
     content = models.TextField()
+    page_start = models.PositiveIntegerField(null=True, blank=True)
+    page_end = models.PositiveIntegerField(null=True, blank=True)
     embedding = VectorField(dimensions=1024, null=True, blank=True)
+    embedding_model = models.CharField(max_length=120, blank=True, default='')
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
@@ -95,3 +105,22 @@ class SourceReviewEvent(models.Model):
 
     def __str__(self):
         return f"{self.source.title} — {self.get_action_display()}"
+
+
+class EmailVerification(models.Model):
+    user = models.OneToOneField(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="email_verification",
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+    verified_at = models.DateTimeField(null=True, blank=True)
+
+    def __str__(self):
+        return f"Vérification e-mail — {self.user.email}"
+
+
+# Register the processing job model with Django's app registry.
+from core.document_jobs import DocumentProcessingJob  # noqa: E402,F401
+
+from core.vectorization_jobs import VectorizationChunk, VectorizationJob  # noqa: E402,F401

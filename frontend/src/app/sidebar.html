@@ -1,9 +1,10 @@
 <aside class="sidebar" aria-label="Navigation principale">
   <a class="brand" href="/" aria-label="Guinea Health AI, accueil">
     <span class="brand-mark" aria-hidden="true">
-      <svg viewBox="0 0 40 40" fill="none">
-        <rect x="1" y="1" width="38" height="38" rx="12" />
-        <path d="M20 10v20M10 20h20" />
+      <svg viewBox="0 0 44 44" fill="none">
+        <rect x="1" y="1" width="42" height="42" rx="13" />
+        <path d="M31 13.5A14 14 0 1 0 33.5 24" />
+        <path d="M22 22h12" />
       </svg>
     </span>
     <span class="brand-name">Guinea <strong>Health AI</strong></span>
@@ -14,14 +15,30 @@
     Nouvelle conversation
   </button>
 
-  <div class="sidebar-note">
-    <span class="note-icon" aria-hidden="true">✦</span>
-    <p>Un assistant numérique pour mieux comprendre la santé et s’orienter.</p>
-  </div>
+  @if (conversations().length) {
+    <section class="history" aria-label="Conversations récentes">
+      <p class="history-heading">VOS CONVERSATIONS</p>
+      <nav class="history-list">
+        @for (conversation of conversations(); track conversation.id) {
+          <button
+            type="button"
+            class="history-item"
+            [class.active]="activeConversationId() === conversation.id"
+            [attr.aria-current]="activeConversationId() === conversation.id ? 'page' : null"
+            (click)="selectConversation.emit(conversation.id)"
+            [title]="conversation.title"
+          >
+            <span class="history-mark" aria-hidden="true"></span>
+            <span>{{ conversation.title }}</span>
+          </button>
+        }
+      </nav>
+    </section>
+  }
 
   <div class="sidebar-bottom">
-    <span class="sidebar-label">UN PROJET</span>
-    <strong>Tech &amp; More</strong>
-    <span class="version">Prototype · Version initiale</span>
+    <span class="sidebar-label">ANCRÉ EN GUINÉE</span>
+    <div class="country-line"><span class="country-mark" aria-hidden="true"></span> Guinée <span class="country-code">GN</span></div>
+    <span class="sidebar-caption">Une initiative numérique dédiée à l’information en santé.</span>
   </div>
 </aside>
